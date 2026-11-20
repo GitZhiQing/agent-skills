@@ -97,6 +97,12 @@ class TestUnits(unittest.TestCase):
         flagged = rr.quality_gate("<html><p>**real**</p></html>", "<p>**real**</p>")
         self.assertTrue(any("未渲染" in p for p in flagged))
 
+    def test_quality_gate_detects_unresolved_cite_ref(self):
+        body = '<p><sup class="cite-ref">[S99]</sup></p>'
+        html_text = f"<html><body>{body}</body></html>"
+        problems = rr.quality_gate(html_text, body)
+        self.assertTrue(any("S99" in p for p in problems))
+
 
 @unittest.skipUnless(HAS_MDIT, "markdown-it-py 未安装（用 uv run --with markdown-it-py 跑真实渲染用例）")
 class TestRender(unittest.TestCase):
@@ -163,6 +169,24 @@ class TestRender(unittest.TestCase):
     def test_theme_dark(self):
         _, html_text = self.render_canary("--theme", "dark")
         self.assertIn('<html lang="zh-CN" data-theme="dark">', html_text)
+
+    def test_reading_controls_and_pure_mode(self):
+        _, html_text = self.render_canary()
+        # 目录可收起（桌面侧栏；移动端 details 保持）
+        self.assertIn('id="toc-toggle"', html_text)
+        self.assertIn('aria-controls="toc-list"', html_text)
+        self.assertIn('aria-expanded="true"', html_text)
+        self.assertIn("#toc.collapsed", html_text)
+        self.assertIn('classList.toggle("collapsed"', html_text)
+        # 摘要平铺：无卡片容器
+        self.assertNotIn("article > ul:first-of-type", html_text)
+        self.assertNotIn("摘要结论卡片", html_text)
+        # 纯净模式默认开启：正文引用上标加 cite-ref，默认隐藏
+        self.assertIn('<body class="pure-mode">', html_text)
+        self.assertIn('id="pure-toggle" checked', html_text)
+        self.assertIn("body.pure-mode article sup.cite-ref", html_text)
+        self.assertIn('sup class="cite-ref"', html_text)
+        self.assertIn('classList.toggle("pure-mode"', html_text)
 
     def test_check_only_no_write(self):
         proc = run_cli(str(CANARY), "-o", str(self.out), "--check-only")

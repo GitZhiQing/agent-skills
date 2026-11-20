@@ -152,7 +152,7 @@ def rewrite_citations(body: str) -> tuple[str, list[str]]:
             return f'<a class="cite" href="#src-{sid}" id="{aid}"{title_attr}>{sid}</a>'
 
         inner = re.sub(r'<a href="[^"]*"(?: title="([^"]*)")?[^>]*>(S\d+)</a>', a_sub, inner)
-        return f"<sup>{inner}</sup>"
+        return f'<sup class="cite-ref">{inner}</sup>'
 
     body = re.sub(r"<sup>(.*?)</sup>", sup_sub, body, flags=re.S)
 
@@ -246,7 +246,7 @@ def quality_gate(html_text: str, body: str) -> list[str]:
     if cited - anchored:
         problems.append(f"上标引用无来源表锚点：{sorted(cited - anchored)}")
     unresolved = set()
-    for sup in re.findall(r"<sup>(.*?)</sup>", body, re.S):
+    for sup in re.findall(r"<sup(?:\s[^>]*)?>(.*?)</sup>", body, re.S):
         unresolved.update(re.findall(r"\[(S\d+)\]", sup))
     if unresolved:
         problems.append(f"上标引用未解析（缺链接定义）：{sorted(unresolved, key=lambda x: int(x[1:]))}")
