@@ -9,7 +9,7 @@ directories, or a drive root.
 from __future__ import annotations
 
 import os
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from disk_cleanup.winutil import is_subpath, normalize, volume_root
 
@@ -42,6 +42,136 @@ _USER_DATA_NAMES = {
     "contacts",
     "links",
     "searches",
+}
+
+# Read-only sensitivity hints used by inspect/plan.  These never weaken
+# protected_reason(); they only keep credentials and personal data out of an
+# automatically generated cleanup plan.
+_SENSITIVE_BASENAMES = {
+    ".ssh",
+    ".gnupg",
+    ".aws",
+    ".azure",
+    ".kube",
+    ".docker",
+    ".password-store",
+    "login data",
+    "cookies",
+    "web data",
+    "local state",
+    "key4.db",
+    "logins.json",
+    "signons.sqlite",
+    "cert9.db",
+    "wallet.dat",
+    "tdata",
+    "credentials",
+    "vault",
+    "systemcertificates",
+    "local storage",
+    "session storage",
+    "indexeddb",
+    "bookmarks",
+    "bookmarks.bak",
+    "history",
+    "history-journal",
+    "favicons",
+    "top sites",
+    "visited links",
+    "current session",
+    "last session",
+    "current tabs",
+    "last tabs",
+    "preferences",
+    "secure preferences",
+    "prefs.js",
+    "places.sqlite",
+    "cookies.sqlite",
+    "formhistory.sqlite",
+    "downloads.sqlite",
+    "permissions.sqlite",
+    "content-prefs.sqlite",
+    "msgstore.db",
+    "wa.db",
+    "telegram desktop",
+}
+_SENSITIVE_DIR_PARTS = {
+    "wechat files",
+    "xwechat_files",
+    "tencent files",
+    "1password",
+    "bitwarden",
+    "keepass",
+    "lastpass",
+    "dashlane",
+    "enpass",
+}
+_CREDENTIAL_SEQUENCES = (
+    ("microsoft", "credentials"),
+    ("microsoft", "protect"),
+    ("microsoft", "vault"),
+    ("microsoft", "systemcertificates"),
+    ("microsoft", "crypto"),
+    (".config", "gh"),
+    (".config", "gcloud"),
+    (".config", "hub"),
+)
+_BROWSER_PROFILE_ROOTS = (
+    ("google", "chrome", "user data"),
+    ("microsoft", "edge", "user data"),
+    ("bravesoftware", "brave-browser", "user data"),
+    ("vivaldi", "user data"),
+    ("yandex", "yandexbrowser", "user data"),
+)
+_OPERA_PROFILE_ROOTS = (
+    ("opera software", "opera stable"),
+    ("opera software", "opera gx stable"),
+    ("opera software", "opera beta"),
+    ("opera software", "opera developer"),
+)
+_GECKO_PROFILE_ROOTS = (
+    ("mozilla", "firefox", "profiles"),
+    ("thunderbird", "profiles"),
+)
+_BROWSER_SENSITIVE_SEGMENTS = {
+    "network",
+    "local storage",
+    "session storage",
+    "indexeddb",
+    "extensions",
+    "web applications",
+    "sync data",
+    "platform notifications",
+    "extension state",
+    "local extension settings",
+    "sync extension settings",
+    "managed extension settings",
+    "bookmarks",
+    "history",
+    "favicons",
+    "top sites",
+    "visited links",
+    "shortcuts",
+    "current session",
+    "last session",
+    "current tabs",
+    "last tabs",
+    "preferences",
+    "secure preferences",
+}
+_GECKO_SENSITIVE_SEGMENTS = {
+    "bookmarkbackups",
+    "sessionstore-backups",
+    "prefs.js",
+    "places.sqlite",
+    "cookies.sqlite",
+    "formhistory.sqlite",
+    "downloads.sqlite",
+    "permissions.sqlite",
+    "content-prefs.sqlite",
+    "key4.db",
+    "cert9.db",
+    "logins.json",
 }
 
 
@@ -211,3 +341,92 @@ def protected_reason(path: str) -> Optional[str]:
     if p.endswith("\\$recycle.bin"):
         return "回收站目录不能整体删除；请清空回收站"
     return None
+
+
+def _path_parts(path: str) -> List[str]:
+    return [part for part in normalize(path).split("\\") if part]
+
+
+def _find_sequence(parts: List[str], sequence: Tuple[str, ...]) -> int:
+    n = len(sequence)
+    for index in range(len(parts) - n + 1):
+        if tuple(parts[index : index + n]) == sequence:
+            return index
+    return -1
+
+
+def _is_chromium_profile(name: str) -> bool:
+    lower = name.lower()
+    return (
+        lower in ("default", "guest profile", "system profile")
+        or lower.startswith("profile ")
+    )
+
+
+def sensitive_reason(path: str) -> Optional[str]:
+    """Read-only hint: credentials, browser profiles or chat data.
+
+    This is deliberately narrower than ``protected_reason`` and is not wired
+    into deletion validation.  It lets the plan/inspect layers mark risky
+    targets without blocking legitimate cache subdirectories.
+    """
+    parts = _path_parts(path)
+    if not parts:
+        return None
+    base = parts[-1]
+
+    if base in _SENSITIVE_BASENAMES:
+        return "凭据/登录态/个人数据文件，不能删除"
+    if base.endswith((".ost", ".pst")):
+        return "邮件数据文件，不能删除"
+    if base in ("id_rsa", "id_ed25519", "id_ecdsa", "id_dsa"):
+        return "SSH 私钥文件，不能删除"
+    if any(part in _SENSITIVE_DIR_PARTS for part in parts):
+        return "聊天/密码管理器数据目录，不能删除"
+    for sequence in _CREDENTIAL_SEQUENCES:
+        if _find_sequence(parts, sequence) >= 0:
+            return "系统凭据/密钥存储目录，不能删除"
+
+    for sequence in _BROWSER_PROFILE_ROOTS:
+        index = _find_sequence(parts, sequence)
+        if index < 0:
+            continue
+        relative = parts[index + len(sequence) :]
+        if not relative:
+            return "浏览器配置目录（含登录态/书签），不能删除"
+        if not _is_chromium_profile(relative[0]):
+            continue
+        if len(relative) == 1:
+            return "浏览器用户配置目录，不能删除"
+        if any(segment in _BROWSER_SENSITIVE_SEGMENTS for segment in relative[1:]):
+            return "浏览器会话/登录数据，不能删除"
+
+    for sequence in _OPERA_PROFILE_ROOTS:
+        index = _find_sequence(parts, sequence)
+        if index < 0:
+            continue
+        relative = parts[index + len(sequence) :]
+        if not relative:
+            return "浏览器配置目录（含登录态/书签），不能删除"
+        if any(segment in _BROWSER_SENSITIVE_SEGMENTS for segment in relative):
+            return "浏览器会话/登录数据，不能删除"
+
+    for sequence in _GECKO_PROFILE_ROOTS:
+        index = _find_sequence(parts, sequence)
+        if index < 0:
+            continue
+        relative = parts[index + len(sequence) :]
+        if not relative:
+            return "浏览器/邮件配置目录，不能删除"
+        if len(relative) == 1:
+            return "浏览器/邮件用户配置目录，不能删除"
+        if any(segment in _GECKO_SENSITIVE_SEGMENTS for segment in relative[1:]):
+            return "浏览器/邮件配置数据，不能删除"
+
+    if _find_sequence(parts, ("appdata", "local", "packages")) >= 0 and base == "localstate":
+        return "UWP 应用数据目录，不能删除"
+    return None
+
+
+def is_sensitive_path(path: str) -> bool:
+    return sensitive_reason(path) is not None

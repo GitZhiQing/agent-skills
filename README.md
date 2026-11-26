@@ -14,7 +14,7 @@
 | [session-handoff](skills/session-handoff/) | 生成跨会话交接提示词 |
 | [video-insight](skills/video-insight/) | 拉片级视频内容与画面分析 |
 | [md2pdf](skills/md2pdf/) | Markdown 转精美 PDF |
-| [windows-disk-cleanup](skills/windows-disk-cleanup/) | Windows 磁盘/文件夹扫描、离线可勾选 HTML 报告与安全删除 |
+| [windows-disk-cleanup](skills/windows-disk-cleanup/) | Windows 磁盘/文件夹只读扫描、Agent 带证据方案与一次批准、安全删除与审计（仅用户显式调用） |
 | [find-my-xp](skills/find-my-xp/) | 成人向深度访谈探索 XP/心仪类型：标本对比+阶梯追问+强制取舍，交付多份并存原型档案+元地图，可选私密档案风 HTML |
 
 各 skill 的用法、外部环境要求与可选协作见其目录内的 `README.md` / `SKILL.md`；版本号以 `SKILL.md` frontmatter 为准。每个 skill 均可独立安装和使用。
@@ -75,7 +75,7 @@ bash scripts/skills-doctor.sh                  # 链接健康检查
 - **调研交付**：`deep-research` 可使用宿主原生 web 工具或任一已安装搜索 skill 完成调研，并默认产出单文件 HTML 报告；如需 PDF 归档，可再调用 `md2pdf`。
 - **项目启动**：`zero-coding` 可独立完成立项与切片；如需分主题提交或换会话交接，可分别配合 `theme-commit`、`session-handoff`。
 - **内容复盘**：`video-insight` 可独立产出分析；如需 PDF 归档，可再调用 `md2pdf`。
-- **磁盘清理**：`windows-disk-cleanup` 独立完成扫描、勾选报告、预演与安全删除。
+- **磁盘清理**：`windows-disk-cleanup` 独立完成扫描、取证、方案简报、一次批准、预演与安全删除。
 
 ## 文档
 

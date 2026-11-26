@@ -23,7 +23,9 @@ class SelectionError(Exception):
 
 
 MODES = {"recycle", "permanent"}
-SELECTION_SCHEMAS = (1, 2)
+SELECTION_SCHEMAS = (1, 2, 3)
+OPT_INS = ("caution", "review")
+_PLAN_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
 _MODE_ALIASES = {
     "回收站": "recycle",
     "移入回收站": "recycle",
@@ -46,6 +48,10 @@ class Selection:
     skill: str = "windows-disk-cleanup"
     schema: int = 1
     source: str = ""
+    plan_id: str = ""
+    plan_file: str = ""
+    plan_hash: str = ""
+    opt_ins: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -62,6 +68,10 @@ class ValidationResult:
     review: List[str] = field(default_factory=list)
     caution: List[str] = field(default_factory=list)
     estimated_bytes: int = 0
+    plan_id: str = ""
+    plan_file: str = ""
+    plan_hash: str = ""
+    opt_ins: List[str] = field(default_factory=list)
 
     @property
     def requires_allow_review(self) -> bool:
@@ -90,6 +100,10 @@ class ValidationResult:
             "caution": self.caution,
             "estimated_bytes": self.estimated_bytes,
             "requires_allow_review": self.requires_allow_review,
+            "plan_id": self.plan_id,
+            "plan_file": self.plan_file,
+            "plan_hash": self.plan_hash,
+            "opt_ins": self.opt_ins,
         }
 
 
@@ -181,6 +195,35 @@ def load_selection(path: str) -> Selection:
                 )
             # paths 之外的键无害，直接忽略。
             modes[normalize(raw_path.strip().strip('"'))] = normalized_mode
+    plan_id = ""
+    plan_file = ""
+    plan_hash = ""
+    opt_ins: List[str] = []
+    if schema == 3:
+        plan_id = str(data.get("plan_id", "")).strip()
+        if not plan_id:
+            raise SelectionError("schema 3 的选择缺少 plan_id。")
+        plan_file = str(data.get("plan_file", "")).strip()
+        if not plan_file:
+            raise SelectionError("schema 3 的选择缺少 plan_file。")
+        plan_hash = str(data.get("plan_hash", "")).strip().lower()
+        if not _PLAN_HASH_RE.fullmatch(plan_hash):
+            raise SelectionError("plan_hash 必须是 64 位 sha256 十六进制字符串。")
+        raw_opt_ins = data.get("opt_ins", [])
+        if raw_opt_ins is None:
+            raw_opt_ins = []
+        if not isinstance(raw_opt_ins, list):
+            raise SelectionError("opt_ins 必须是数组。")
+        for raw in raw_opt_ins:
+            if not isinstance(raw, str):
+                raise SelectionError("opt_ins 中存在非字符串值。")
+            value = raw.strip().lower()
+            if value not in OPT_INS:
+                raise SelectionError(
+                    f"opt_ins 不支持 {raw!r}（只允许 {'/'.join(OPT_INS)}）。"
+                )
+            if value not in opt_ins:
+                opt_ins.append(value)
     confirmed_raw = data.get("confirmed", False)
     confirmed = confirmed_raw is True or str(confirmed_raw).strip().lower() in ("1", "true", "yes")
     return Selection(
@@ -194,6 +237,10 @@ def load_selection(path: str) -> Selection:
         skill=skill or "windows-disk-cleanup",
         schema=schema,
         source=str(p),
+        plan_id=plan_id,
+        plan_file=plan_file,
+        plan_hash=plan_hash,
+        opt_ins=opt_ins,
     )
 
 
@@ -232,7 +279,23 @@ def resolve_scan_file(
     return str(candidate)
 
 
-def _entry_map(scan: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+def resolve_plan_file(
+    selection: Selection, selection_file: str, explicit_plan: Optional[str] = None
+) -> str:
+    if explicit_plan:
+        candidate = Path(explicit_plan)
+        if not candidate.is_absolute():
+            candidate = Path(selection_file).resolve().parent / candidate
+    elif selection.plan_file:
+        candidate = Path(selection.plan_file)
+        if not candidate.is_absolute():
+            candidate = Path(selection_file).resolve().parent / candidate
+    else:
+        candidate = Path(selection_file).resolve().parent / "plan.json"
+    return str(candidate)
+
+
+def entry_map(scan: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     result: Dict[str, Dict[str, Any]] = {}
     for entry in scan.get("entries", []):
         if isinstance(entry, dict) and entry.get("path"):
@@ -262,8 +325,12 @@ def validate_selection(
         mode=mode,
         confirmed=selection.confirmed,
         paths=list(selection.paths),
+        plan_id=selection.plan_id,
+        plan_file=selection.plan_file,
+        plan_hash=selection.plan_hash,
+        opt_ins=list(selection.opt_ins),
     )
-    entries = _entry_map(scan)
+    entries = entry_map(scan)
     accepted_paths: List[str] = []
     for raw in selection.paths:
         if not os.path.isabs(raw):

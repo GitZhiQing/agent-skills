@@ -276,6 +276,29 @@ class ScanResult:
             "errors": self.errors,
         }
 
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "ScanResult":
+        raw_stats = data.get("stats") or {}
+        return cls(
+            schema=int(data.get("schema", 1) or 1),
+            scan_id=str(data.get("scan_id", "")),
+            root=str(data.get("root", "")),
+            root_display=str(data.get("root_display") or data.get("root") or ""),
+            output_dir=str(data.get("output_dir", "")),
+            started_at=str(data.get("started_at", "")),
+            finished_at=str(data.get("finished_at", "")),
+            duration_s=float(data.get("duration_s") or 0),
+            volume=dict(data.get("volume") or {}),
+            environment=dict(data.get("environment") or {}),
+            options=dict(data.get("options") or {}),
+            stats=ScanStats(**raw_stats),
+            entries=[Entry(**item) for item in data.get("entries") or []],
+            notes=list(data.get("notes") or []),
+            omitted_entries=int(data.get("omitted_entries") or 0),
+            rules_version=str(data.get("rules_version") or ""),
+            errors=list(data.get("errors") or []),
+        )
+
 
 @dataclass
 class DeleteItem:
@@ -320,6 +343,10 @@ class DeleteResult:
     volume_after: Dict[str, Any]
     items: List[DeleteItem]
     notes: List[str] = field(default_factory=list)
+    plan_id: str = ""
+    plan_file: str = ""
+    plan_hash: str = ""
+    opt_ins: List[str] = field(default_factory=list)
 
     def summary(self) -> Dict[str, Any]:
         deleted = sum(1 for i in self.items if i.status in ("deleted", "moved_to_recycle_bin"))
@@ -358,4 +385,8 @@ class DeleteResult:
             "summary": self.summary(),
             "items": [i.to_dict() for i in self.items],
             "notes": self.notes,
+            "plan_id": self.plan_id,
+            "plan_file": self.plan_file,
+            "plan_hash": self.plan_hash,
+            "opt_ins": self.opt_ins,
         }

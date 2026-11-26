@@ -359,6 +359,10 @@ def execute_cleanup(
         volume_after=volume_after,
         items=items,
         notes=notes,
+        plan_id=validation.plan_id,
+        plan_file=validation.plan_file,
+        plan_hash=validation.plan_hash,
+        opt_ins=list(validation.opt_ins),
     )
     outputs = write_cleanup_outputs(
         result, output_dir, str(scan.get("root_display") or scan.get("root") or ""), rules_version

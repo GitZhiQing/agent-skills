@@ -12,6 +12,7 @@ import helpers
 helpers.setup_env()
 
 from disk_cleanup.cleaner import execute_cleanup
+from disk_cleanup.plan import authorize_plan_selection, load_plan, validate_plan
 from disk_cleanup.selection import (
     Selection,
     SelectionError,
@@ -130,10 +131,40 @@ class CleanerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="wdc-del-") as tmp:
             root, out, scan = self._fixture_scan(Path(tmp))
             temp = helpers.entry_by_suffix(scan, "AppData\\Local\\Temp")["path"]
-            selection_file = helpers.write_selection(out, scan, [temp], schema=3)
+            selection_file = helpers.write_selection(out, scan, [temp], schema=4)
             with self.assertRaises(SelectionError) as ctx:
                 load_selection(str(selection_file))
             self.assertIn("schema", str(ctx.exception))
+
+    def test_schema3_plan_metadata_flows_to_cleanup_result(self):
+        with tempfile.TemporaryDirectory(prefix="wdc-del-") as tmp:
+            root, out, scan = self._fixture_scan(Path(tmp))
+            plan_path = helpers.write_plan(out, scan)
+            selection_path = helpers.write_plan_selection(out, scan, plan_path)
+            selection = load_selection(str(selection_path))
+            self.assertEqual(selection.schema, 3)
+            self.assertEqual(selection.opt_ins, [])
+            validation = validate_selection(load_scan(str(out / "scan.json")), selection)
+            self.assertEqual(validation.invalid, [])
+            plan_validation = validate_plan(scan, load_plan(str(plan_path)))
+            metadata = authorize_plan_selection(
+                scan, selection, plan_validation, validation
+            )
+            self.assertEqual(metadata["plan_id"], "recommended")
+
+            cleanup_out = Path(tmp) / "cleanup"
+            result, outputs = execute_cleanup(
+                scan, validation, str(cleanup_out), confirmed=True, rules_version="test"
+            )
+            self.assertEqual(result.plan_id, "recommended")
+            self.assertEqual(result.plan_file, str(plan_path.resolve()))
+            self.assertEqual(result.plan_hash, metadata["plan_hash"])
+            self.assertEqual(result.opt_ins, [])
+            cleanup = json.loads(Path(outputs["cleanup_json"]).read_text(encoding="utf-8"))
+            self.assertEqual(cleanup["plan_id"], "recommended")
+            self.assertEqual(cleanup["plan_hash"], metadata["plan_hash"])
+            self.assertEqual(cleanup["plan_file"], result.plan_file)
+            self.assertEqual(cleanup["opt_ins"], [])
 
     def test_protected_path_is_rejected_even_if_scan_forged(self):
         scan = {

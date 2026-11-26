@@ -43,7 +43,7 @@ python -m unittest discover -s skills/windows-disk-cleanup/tests
 bash skills/windows-disk-cleanup/bin/windows-disk-cleanup doctor --root . --json
 ```
 
-ds-web-access 单测 23 条离线用例另有 1 条真实 API 用例，真实用例需 `DEEPSEEK_API_KEY`；Search/Fetch 为付费 API。deep-research 单测 16 条（canary 样张覆盖报告受控语法、附录形状、代码高亮与 LaTeX；markdown-it-py / pygments / latex2mathml 缺失时对应用例自动跳过），行为协议另按 `docs/TESTS.md` 人工会话回归。md2pdf 轻量单测 5 条；渲染质量门仍为 S-3 canary 双版式。video-insight 单测 163 条，真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置自动跳过。windows-disk-cleanup 单测 47 条，真实扫描/回收站用例需在 Windows 人工执行。
+ds-web-access 单测 23 条离线用例另有 1 条真实 API 用例，真实用例需 `DEEPSEEK_API_KEY`；Search/Fetch 为付费 API。deep-research 单测 16 条（canary 样张覆盖报告受控语法、附录形状、代码高亮与 LaTeX；markdown-it-py / pygments / latex2mathml 缺失时对应用例自动跳过），行为协议另按 `docs/TESTS.md` 人工会话回归。md2pdf 轻量单测 5 条；渲染质量门仍为 S-3 canary 双版式。video-insight 单测 163 条，真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置自动跳过。windows-disk-cleanup 单测 106 条，真实扫描/回收站用例需在 Windows 人工执行。
 
 ## skill 矩阵
 
@@ -57,7 +57,7 @@ ds-web-access 单测 23 条离线用例另有 1 条真实 API 用例，真实用
 | session-handoff | 纯提示词 | `skills/session-handoff/SKILL.md` | `docs/TESTS.md`（人工会话） |
 | video-insight | Python 脚本（标准库） | `skills/video-insight/SKILL.md` | unittest + `docs/TESTS.md` |
 | md2pdf | Python CLI（uv） | `skills/md2pdf/SKILL.md` | unittest + `--help` + canary S-3 + `docs/TESTS.md` |
-| windows-disk-cleanup | Python CLI（标准库 + PowerShell） | `skills/windows-disk-cleanup/SKILL.md` | unittest + doctor 冒烟 + `docs/TESTS.md` |
+| windows-disk-cleanup | Python CLI（标准库 + PowerShell；仅用户显式调用） | `skills/windows-disk-cleanup/SKILL.md` | unittest + doctor 冒烟 + `docs/TESTS.md` |
 
 架构、外部环境要求与可选协作细节写在各 skill 的 `README.md` / `docs/SPEC.md`（md2pdf 为 `docs/SPEC.md` + `docs/DECISIONS.md`），本文不重复。
 

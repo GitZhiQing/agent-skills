@@ -6,7 +6,11 @@ import helpers
 
 helpers.setup_env()
 
-from disk_cleanup.safety import protected_reason
+from disk_cleanup.safety import (
+    is_sensitive_path,
+    protected_reason,
+    sensitive_reason,
+)
 
 
 class SafetyTests(unittest.TestCase):
@@ -94,6 +98,71 @@ class SafetyTests(unittest.TestCase):
     def test_drive_specific_recycle_bin(self):
         self.assert_blocked(r"E:\$Recycle.Bin")
         self.assert_blocked(r"E:\System Volume Information")
+
+    def test_sensitive_credentials_browser_and_chat_data(self):
+        for path in (
+            r"C:\Users\alice\.ssh\id_rsa",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Default",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Default\Login Data",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Default\Network\Cookies",
+            r"C:\Users\alice\AppData\Roaming\Microsoft\Credentials",
+            r"C:\Users\alice\AppData\Roaming\Tencent\WeChat Files\wxid\Msg",
+            r"C:\Users\alice\AppData\Roaming\Telegram Desktop\tdata",
+            r"C:\Users\alice\AppData\Roaming\Thunderbird\Profiles\abc.default",
+            r"C:\Users\alice\AppData\Local\Packages\Foo\LocalState",
+            r"C:\Users\alice\AppData\Roaming\1Password",
+        ):
+            self.assertIsNotNone(sensitive_reason(path), path)
+            self.assertTrue(is_sensitive_path(path), path)
+
+    def test_cache_subdirectories_are_not_sensitive(self):
+        for path in (
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Default\Cache",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Default\Code Cache",
+            r"C:\Users\alice\AppData\Local\Microsoft\Edge\User Data\Default\GPUCache",
+            r"C:\Users\alice\AppData\Local\Mozilla\Firefox\Profiles\abc.default\cache2",
+            r"C:\Users\alice\AppData\Local\pip\Cache",
+            r"C:\Users\alice\Downloads",
+            r"C:\Users\alice\AppData\Local\Temp",
+        ):
+            self.assertIsNone(sensitive_reason(path), path)
+            self.assertFalse(is_sensitive_path(path), path)
+
+    def test_browser_shared_cache_dirs_are_not_profiles(self):
+        for path in (
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\ShaderCache",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\GrShaderCache",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Crashpad",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\BrowserMetrics",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Crowd Deny",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\CertificateRevocation",
+        ):
+            self.assertIsNone(sensitive_reason(path), path)
+            self.assertFalse(is_sensitive_path(path), path)
+
+    def test_named_browser_profiles_remain_sensitive(self):
+        for path in (
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Default",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Profile 1",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Guest Profile",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\System Profile",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Default\Network",
+            r"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Default\Local Storage",
+        ):
+            self.assertIsNotNone(sensitive_reason(path), path)
+
+    def test_browser_bookmarks_and_history_are_sensitive(self):
+        self.assertIsNotNone(
+            sensitive_reason(
+                r"C:\Users\alice\AppData\Local\Microsoft\Edge\User Data\Default\Bookmarks"
+            )
+        )
+        self.assertIsNotNone(
+            sensitive_reason(
+                r"C:\Users\alice\AppData\Local\Microsoft\Edge\User Data\Default\History"
+            )
+        )
 
 
 if __name__ == "__main__":

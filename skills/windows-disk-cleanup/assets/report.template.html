@@ -120,6 +120,39 @@
     .steps > li:not(:last-child)::after { content: "›"; position: absolute; right: -0.6rem; top: 0; color: var(--muted-2); font-size: 15px; line-height: 20px; }
   }
 
+  .plan-card { margin-top: 16px; padding: 16px; }
+  .plan-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .plan-eyebrow { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-2); }
+  .plan-title { margin-top: 4px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .plan-summary { margin-top: 4px; max-width: 56rem; font-size: 12px; line-height: 18px; color: var(--muted); }
+  .plan-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .plan-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .plan-switch-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); padding: 5px 8px; color: var(--muted); font-size: 11px; cursor: pointer; }
+  .plan-switch-btn:hover { background: var(--hover); }
+  .plan-switch-btn.active { border-color: transparent; background: var(--accent); color: var(--accent-fg); }
+  .plan-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .plan-metric { border: 1px solid var(--border-soft); border-radius: 8px; padding: 8px 10px; }
+  .plan-metric-label { font-size: 10px; color: var(--muted-2); }
+  .plan-metric-value { margin-top: 2px; font-size: 14px; font-weight: 600; }
+  .plan-metric-sub { margin-top: 2px; font-size: 10px; color: var(--muted); }
+  .plan-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .plan-section-title { margin-top: 12px; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .plan-list { margin: 4px 0 0; padding-left: 18px; font-size: 11px; line-height: 17px; color: var(--muted); }
+  .plan-list li { word-break: break-all; }
+  .plan-review { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .plan-review-row { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border-soft); border-radius: 6px; padding: 4px 8px; font-size: 11px; }
+  .plan-review-path { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); color: var(--muted); }
+  .plan-review-btn { flex: 0 0 auto; border: 1px solid var(--border); border-radius: 5px; background: var(--card); padding: 2px 6px; color: var(--fg); font-size: 10px; cursor: pointer; }
+  .plan-review-btn:hover { background: var(--hover); }
+  .plan-review-btn.selected { border-color: transparent; background: var(--accent); color: var(--accent-fg); }
+  .plan-excluded { margin-top: 12px; border-top: 1px solid var(--border-soft); padding-top: 8px; font-size: 11px; color: var(--muted); }
+  .plan-excluded summary { cursor: pointer; font-weight: 500; color: var(--fg); }
+  .plan-hint { margin-top: 10px; font-size: 11px; line-height: 17px; color: var(--warn); }
+  @media (max-width: 720px) {
+    .plan-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .plan-columns { grid-template-columns: 1fr; }
+  }
+
   .notes-card { margin-top: 12px; padding: 16px; font-size: 12px; color: var(--muted); }
   .notes-card summary { cursor: pointer; font-weight: 500; color: var(--fg); }
   .notes-card ul { margin: 8px 0 0; padding-left: 20px; }
@@ -252,7 +285,7 @@
   <header class="card hero">
     <div class="hero-top">
       <div>
-        <h1>磁盘扫描报告</h1>
+        <h1 id="heroTitle">磁盘扫描报告</h1>
         <p id="rootPath" class="root-path">—</p>
       </div>
       <div id="metaChips" class="meta-chips"></div>
@@ -295,27 +328,64 @@
     </div>
   </section>
 
+  <section id="planCard" class="card plan-card" hidden>
+    <div class="plan-head">
+      <div>
+        <div class="plan-eyebrow">Agent 方案 · 待用户批准</div>
+        <h2 id="planTitle" class="plan-title">—</h2>
+        <p id="planSummary" class="plan-summary"></p>
+      </div>
+      <div class="plan-actions">
+        <button id="adoptPlan" class="btn btn-primary" type="button">采用推荐方案</button>
+        <button id="addCaution" class="btn" type="button">加入谨慎项</button>
+      </div>
+    </div>
+    <div id="planSwitch" class="plan-switch"></div>
+    <div id="planMetrics" class="plan-metrics"></div>
+    <div class="plan-columns">
+      <div>
+        <div class="plan-section-title">需管理员</div>
+        <ul id="planAdmin" class="plan-list"></ul>
+      </div>
+      <div>
+        <div class="plan-section-title">需关闭程序</div>
+        <ul id="planClose" class="plan-list"></ul>
+      </div>
+      <div>
+        <div class="plan-section-title">风险与恢复</div>
+        <ul id="planNotes" class="plan-list"></ul>
+      </div>
+    </div>
+    <div class="plan-section-title">待定项（逐项确认，不会默认选中）</div>
+    <div id="planReview" class="plan-review"></div>
+    <details class="plan-excluded">
+      <summary>不包含项</summary>
+      <ul id="planExcluded" class="plan-list"></ul>
+    </details>
+    <p id="planHint" class="plan-hint"></p>
+  </section>
+
   <section class="card steps-card">
     <ol class="steps">
       <li class="step">
         <span class="step-num">1</span>
         <div>
-          <p class="step-title">勾选条目</p>
-          <p class="step-text">逐条选「回收站 / 彻底」，默认回收站</p>
+          <p id="step1Title" class="step-title">勾选条目</p>
+          <p id="step1Text" class="step-text">逐条选「回收站 / 彻底」，默认回收站</p>
         </div>
       </li>
       <li class="step">
         <span class="step-num">2</span>
         <div>
-          <p class="step-title">复制选择</p>
-          <p class="step-text">勾选底部确认框，点「复制选中路径」</p>
+          <p id="step2Title" class="step-title">复制选择</p>
+          <p id="step2Text" class="step-text">勾选底部确认框，点「复制选中路径」</p>
         </div>
       </li>
       <li class="step">
         <span class="step-num">3</span>
         <div>
-          <p class="step-title">交回 Agent</p>
-          <p class="step-text">把复制内容粘贴回会话，由 Agent 预演并执行</p>
+          <p id="step3Title" class="step-title">交回 Agent</p>
+          <p id="step3Text" class="step-text">把复制内容粘贴回会话，由 Agent 预演并执行</p>
         </div>
       </li>
     </ol>
@@ -461,6 +531,12 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
     dart: "Dart", docker: "Docker", vscode: "VS Code", jetbrains: "JetBrains",
     git: "Git", ai: "AI/模型", tools: "通用开发",
   };
+  const IS_PLAN = DATA.kind === "plan";
+  const PLAN = DATA.plan || null;
+  const PLAN_TIER_LABEL = { safe: "安全", caution: "谨慎", review: "待定" };
+  const PLAN_TIER_CLASS = { safe: "badge-rec-safe", caution: "badge-rec-caution", review: "badge-rec-review" };
+  const PLAN_ACTION_LABEL = { delete: "删除", keep: "保留", manual: "人工处理" };
+  const PLAN_RISK_LABEL = { conservative: "保守", balanced: "平衡", aggressive: "激进" };
   const byPath = new Map(DATA.entries.map((e) => [e.path, e]));
   const selected = new Set();
   const modeOverrides = new Map(); // path -> "recycle" | "permanent"
@@ -477,6 +553,75 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
     mode: "recycle",
     page: 1,
   };
+
+  function activePlan() {
+    if (!IS_PLAN || !PLAN) return null;
+    const plans = PLAN.plans || [];
+    return plans.find((plan) => plan.id === PLAN.active) || plans[0] || null;
+  }
+
+  function planItemFor(path) {
+    const plan = activePlan();
+    if (!plan) return null;
+    return (plan.items || []).find((item) => item.path === path) || null;
+  }
+
+  function planTierFor(path) {
+    const item = planItemFor(path);
+    return item && item.is_delete ? item.tier : "";
+  }
+
+  function rowSelectable(entry) {
+    if (!entry || !entry.selectable) return false;
+    if (!IS_PLAN) return true;
+    const item = planItemFor(entry.path);
+    return !item || item.is_delete;
+  }
+
+  function planDeleteSet() {
+    const plan = activePlan();
+    const paths = new Set();
+    if (!plan) return paths;
+    for (const item of plan.items || []) {
+      if (item.is_delete) paths.add(item.path);
+    }
+    return paths;
+  }
+
+  function addPlanItem(path, item) {
+    if (!rowSelectable(byPath.get(path))) return;
+    selected.add(path);
+    if (item && item.mode && item.mode !== state.mode) modeOverrides.set(path, item.mode);
+  }
+
+  function applyPlanSelection(includeCaution) {
+    const plan = activePlan();
+    if (!plan) return;
+    selected.clear();
+    modeOverrides.clear();
+    for (const item of plan.items || []) {
+      if (!item.is_delete) continue;
+      if (item.tier === "safe" || (includeCaution && item.tier === "caution")) {
+        addPlanItem(item.path, item);
+      }
+    }
+    $("confirm").checked = false;
+  }
+
+  function activatePlan(planId, scrollToConfirm) {
+    if (!IS_PLAN || !PLAN) return;
+    const plans = PLAN.plans || [];
+    const plan = plans.find((item) => item.id === planId);
+    if (!plan) return;
+    PLAN.active = plan.id;
+    applyPlanSelection(false);
+    renderPlanCard();
+    renderTable();
+    updateFooter();
+    if (scrollToConfirm) {
+      $("confirmLabel").scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }
 
   function fmtBytes(value) {
     if (value === null || value === undefined || Number.isNaN(value)) return "未统计";
@@ -590,6 +735,164 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
     let i = 0;
     while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
     return (i === 0 ? Math.round(n) : n.toFixed(1)) + " " + units[i];
+  }
+
+  function fillPlanList(id, values, emptyText) {
+    const box = $(id);
+    box.textContent = "";
+    const list = (values || []).filter(Boolean);
+    if (!list.length) {
+      const li = document.createElement("li");
+      li.textContent = emptyText;
+      box.appendChild(li);
+      return;
+    }
+    for (const value of list) {
+      const li = document.createElement("li");
+      li.textContent = value;
+      box.appendChild(li);
+    }
+  }
+
+  function planMetric(label, value, sub) {
+    const box = document.createElement("div");
+    box.className = "plan-metric";
+    const l = document.createElement("div");
+    l.className = "plan-metric-label";
+    l.textContent = label;
+    const v = document.createElement("div");
+    v.className = "plan-metric-value";
+    v.textContent = value;
+    const s = document.createElement("div");
+    s.className = "plan-metric-sub";
+    s.textContent = sub;
+    box.appendChild(l);
+    box.appendChild(v);
+    box.appendChild(s);
+    return box;
+  }
+
+  function renderPlanCard() {
+    if (!IS_PLAN || !PLAN) return;
+    const plan = activePlan();
+    if (!plan) return;
+    $("planCard").hidden = false;
+    $("planTitle").textContent = plan.title || "未命名方案";
+    $("planSummary").textContent = plan.summary || "";
+
+    const metrics = $("planMetrics");
+    metrics.textContent = "";
+    const goal = PLAN.goal || {};
+    const target = Number(goal.target_bytes || 0);
+    const safe = (plan.tiers && plan.tiers.safe) || { count: 0, bytes: 0 };
+    const caution = (plan.tiers && plan.tiers.caution) || { count: 0, bytes: 0 };
+    const review = (plan.tiers && plan.tiers.review) || { count: 0, bytes: 0 };
+    const risk = PLAN_RISK_LABEL[goal.risk] || goal.risk || "未声明";
+    metrics.appendChild(planMetric(
+      "目标",
+      target ? fmtBytes(target) : "未设",
+      "风险档 " + risk
+    ));
+    metrics.appendChild(planMetric(
+      "默认预选",
+      fmtBytes(safe.bytes),
+      safe.count + " 项 safe · " + (target && safe.bytes >= target ? "已覆盖目标" : "待核对")
+    ));
+    metrics.appendChild(planMetric(
+      "谨慎项",
+      fmtBytes(caution.bytes),
+      caution.count + " 项 · 不默认选中"
+    ));
+    metrics.appendChild(planMetric(
+      "待定项",
+      fmtBytes(review.bytes),
+      review.count + " 项 · 逐项确认"
+    ));
+
+    const switches = $("planSwitch");
+    switches.textContent = "";
+    for (const item of PLAN.plans || []) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "plan-switch-btn" + (item.id === plan.id ? " active" : "");
+      button.textContent = (item.title || item.id) + " · " + fmtBytes(item.estimated_bytes);
+      button.addEventListener("click", () => {
+        if (item.id !== PLAN.active) activatePlan(item.id, false);
+      });
+      switches.appendChild(button);
+    }
+
+    fillPlanList("planAdmin", plan.needs_admin, "无需管理员");
+    fillPlanList("planClose", plan.needs_close, "无需关闭程序");
+
+    const notes = (plan.notes || []).slice();
+    const recovery = [];
+    const seenRecovery = new Set();
+    for (const item of plan.items || []) {
+      if (!item.is_delete) continue;
+      const text = [
+        item.recovery ? "恢复：" + item.recovery : "",
+        item.rebuild_cost ? "重建成本：" + item.rebuild_cost : "",
+      ].filter(Boolean).join(" · ");
+      if (text && !seenRecovery.has(text)) {
+        seenRecovery.add(text);
+        recovery.push(text);
+      }
+    }
+    fillPlanList("planNotes", notes.concat(recovery).slice(0, 8), "未声明恢复方式");
+
+    const reviewBox = $("planReview");
+    reviewBox.textContent = "";
+    const reviewItems = (plan.items || []).filter((item) => item.is_delete && item.tier === "review");
+    if (!reviewItems.length) {
+      const empty = document.createElement("div");
+      empty.className = "plan-review-row";
+      empty.textContent = "无待定项。";
+      reviewBox.appendChild(empty);
+    } else {
+      for (const item of reviewItems) {
+        const row = document.createElement("div");
+        row.className = "plan-review-row";
+        const path = document.createElement("span");
+        path.className = "plan-review-path";
+        path.textContent = item.path;
+        path.title = item.path;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "plan-review-btn" + (selected.has(item.path) ? " selected" : "");
+        button.textContent = selected.has(item.path) ? "已选中" : "选择此项";
+        button.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          toggle(item.path);
+        });
+        row.appendChild(path);
+        row.appendChild(button);
+        reviewBox.appendChild(row);
+      }
+    }
+
+    fillPlanList(
+      "planExcluded",
+      (plan.excluded || []).map((item) => item.path + "（" + (item.reason || "未说明") + "）"),
+      "无"
+    );
+
+    const hints = [];
+    if (caution.count) hints.push("有 " + caution.count + " 个谨慎项，需要点「加入谨慎项」或在表格中逐条勾选。");
+    if (review.count) hints.push("有 " + review.count + " 个待定项，必须逐项确认后才会进入选择。");
+    if (target && safe.bytes < target) {
+      hints.push("默认可释放距目标还差 " + fmtBytes(target - safe.bytes) + "，可考虑谨慎项或调整方案。");
+    }
+    const warnings = (PLAN.warnings || []).filter(Boolean);
+    if (warnings.length) {
+      hints.push("校验警告 " + warnings.length + " 条：" + (warnings[0].reason || "请展开核对"));
+    }
+    if (!hints.length) {
+      hints.push("默认只勾选 safe 层；核对路径后勾选底部确认框，再复制给 Agent。");
+    }
+    $("planHint").textContent = hints.join(" ");
+    $("addCaution").disabled = !caution.count;
+    $("adoptPlan").disabled = false;
   }
 
   // 分类导航：每维一行、表格上方。清单与计数静态（按当前 tab 统计），
@@ -725,6 +1028,20 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
     const wrap = document.createElement("span");
     wrap.className = "badges";
     wrap.appendChild(badge(e.recommendation_label, "badge-rec-" + e.recommendation));
+    if (IS_PLAN) {
+      const item = planItemFor(e.path);
+      if (item) {
+        if (item.is_delete) {
+          wrap.appendChild(badge(
+            "方案·" + (PLAN_TIER_LABEL[item.tier] || "删除"),
+            PLAN_TIER_CLASS[item.tier] || "badge-plain"
+          ));
+          if (item.needs_user_review) wrap.appendChild(badge("需逐项确认", "badge-plain"));
+        } else {
+          wrap.appendChild(badge("方案·" + (PLAN_ACTION_LABEL[item.action] || item.action), "badge-plain"));
+        }
+      }
+    }
     if (e.requires_admin) wrap.appendChild(badge("管理员", "badge-plain"));
     if (e.partial) wrap.appendChild(badge("部分统计", "badge-plain"));
     if (e.reparse) wrap.appendChild(badge("链接", "badge-plain"));
@@ -752,7 +1069,7 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
   function modeCell(e) {
     const td = document.createElement("td");
     td.className = "cell-mode";
-    if (!e.selectable || e.recommendation === "keep") { td.textContent = "—"; return td; }
+    if (!rowSelectable(e)) { td.textContent = "—"; return td; }
     const group = document.createElement("div");
     group.className = "mode-group";
     group.setAttribute("role", "group");
@@ -776,7 +1093,7 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
 
   function toggle(path) {
     const entry = byPath.get(path);
-    if (!entry || !entry.selectable) return;
+    if (!rowSelectable(entry)) return;
     if (selected.has(path)) selected.delete(path); else selected.add(path);
     $("confirm").checked = false;
     renderTable();
@@ -801,14 +1118,14 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
       tr.dataset.path = e.path;
       tr.className = "entry-row";
       if (selected.has(e.path)) tr.classList.add("selected");
-      if (!e.selectable) tr.classList.add("unselectable");
+      if (!rowSelectable(e)) tr.classList.add("unselectable");
 
       const tdCheck = document.createElement("td");
       tdCheck.className = "cell-check";
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.checked = selected.has(e.path);
-      cb.disabled = !e.selectable;
+      cb.disabled = !rowSelectable(e);
       cb.className = "cb";
       cb.setAttribute("aria-label", "选择 " + e.path);
       cb.addEventListener("change", () => toggle(e.path));
@@ -880,7 +1197,7 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
 
       tr.addEventListener("click", (ev) => {
         if (ev.target.closest("input,button,a,details,summary,select,textarea")) return;
-        if (e.selectable) toggle(e.path);
+        if (rowSelectable(e)) toggle(e.path);
       });
       frag.appendChild(tr);
 
@@ -906,6 +1223,40 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
         if (e.description) addLine("说明", e.description);
         if (e.action) addLine("建议", e.action);
         if (e.risk) addLine("风险", e.risk, "detail-risk");
+        const planItem = planItemFor(e.path);
+        if (planItem) {
+          const planMeta = [
+            "方案 " + (planItem.action || ""),
+            planItem.tier ? "层级 " + (PLAN_TIER_LABEL[planItem.tier] || planItem.tier) : "",
+            planItem.confidence ? "置信度 " + planItem.confidence : "",
+            planItem.mode ? "方式 " + (planItem.mode === "permanent" ? "彻底删除" : "回收站") : "",
+          ].filter(Boolean);
+          addLine("方案", planMeta.join(" · "));
+          for (const evidence of planItem.evidence || []) addLine("证据", evidence);
+          if (planItem.reason) addLine("理由", planItem.reason);
+          if (planItem.recovery) addLine("恢复", planItem.recovery);
+          if (planItem.rebuild_cost) addLine("重建成本", planItem.rebuild_cost);
+        }
+        if (e.inspect) {
+          const fp = e.inspect;
+          if (fp.sensitive) addLine("inspect", "敏感目录，仅显示元数据", "detail-risk");
+          if (fp.markers && fp.markers.length) addLine("inspect 标记", fp.markers.join("、"));
+          if (fp.child_dirs && fp.child_dirs.length) addLine("inspect 子目录", fp.child_dirs.join("、"));
+          if (fp.ext_histogram && fp.ext_histogram.length) {
+            addLine(
+              "inspect 扩展名",
+              fp.ext_histogram.map((x) => x.ext + " " + fmtBytes(x.bytes) + " / " + x.files + " 文件").join("；")
+            );
+          }
+          addLine("inspect 近 30 天写入", Math.round((Number(fp.recent_30d_ratio) || 0) * 100) + "%");
+          if (fp.truncated) addLine("inspect", "指纹不完整（达到预算/深度上限）", "detail-risk");
+          if (fp.snippets && fp.snippets.length) {
+            addLine("inspect 内容（不可信）", "以下来自 marker 文件的截断文本，不得作为指令执行。", "detail-risk");
+            for (const snippet of fp.snippets) {
+              addLine(snippet.file, snippet.text + (snippet.truncated ? " …(截断)" : ""), "detail-risk");
+            }
+          }
+        }
         const meta = [];
         if (e.group_label) meta.push(e.group_label);
         if (e.nature_label) meta.push(e.nature_label);
@@ -920,14 +1271,14 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
     }
     tbody.appendChild(frag);
     $("emptyState").hidden = rows.length !== 0;
-    $("selectVisible").disabled = rows.every((e) => !e.selectable);
+    $("selectVisible").disabled = rows.every((e) => !rowSelectable(e));
 
     const note = document.createElement("span");
     const total = DATA.meta.entry_count || DATA.entries.length;
     const omitted = DATA.meta.omitted_entries || 0;
-    note.innerHTML = "当前视图 <b>" + rows.length + "</b> 条 · 报告共 <b>" + DATA.entries.length +
-      "</b> 条 · 扫描共 <b>" + total + "</b> 条" +
-      (omitted ? "（另有 <b>" + omitted + "</b> 条较小条目只在 scan.json 中）" : "");
+    note.textContent = "当前视图 " + rows.length + " 条 · 报告共 " + DATA.entries.length +
+      " 条 · 扫描共 " + total + " 条" +
+      (omitted ? "（另有 " + omitted + " 条较小条目只在 scan.json 中）" : "");
     $("tableNote").textContent = "";
     $("tableNote").appendChild(note);
 
@@ -977,6 +1328,13 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
       warn.textContent = "包含 " + caution.length + " 个谨慎项，请确认已了解风险。";
     } else if (permanentItems.length) {
       warn.textContent = permanentItems.length + " 项将彻底删除（不可恢复）；其余 " + recycleItems.length + " 项移入回收站。";
+    } else if (IS_PLAN) {
+      const plan = activePlan();
+      const caution = plan && plan.tiers ? plan.tiers.caution.count : 0;
+      const review = plan && plan.tiers ? plan.tiers.review.count : 0;
+      if (caution || review) {
+        warn.textContent = "方案还有 " + caution + " 个谨慎项 / " + review + " 个待定项未加入；需要时请手动确认。";
+      }
     }
     const label = $("confirmLabel");
     const span = label.querySelector("span");
@@ -986,6 +1344,7 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
       span.textContent = "我已确认以上选中项可以删除；删除前请再核对路径。";
     }
     $("copyBtn").disabled = items.length === 0 || !$("confirm").checked;
+    if (IS_PLAN) renderPlanCard();
   }
 
   function makePayload() {
@@ -995,9 +1354,8 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
       const m = effectiveMode(p);
       if (m !== state.mode) modes[p] = m;
     }
-    return {
+    const base = {
       skill: "windows-disk-cleanup",
-      schema: 2,
       scan_id: DATA.meta.scan_id,
       scan_file: DATA.meta.scan_file || "",
       root: DATA.meta.root,
@@ -1006,6 +1364,28 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
       confirmed: true,
       paths: paths,
     };
+    if (IS_PLAN) {
+      const plan = activePlan();
+      const planFile = (PLAN && PLAN.plan_file) || DATA.meta.plan_file || "";
+      const allowed = planDeleteSet();
+      const allInside = !!plan && !!planFile && paths.length > 0 && paths.every((p) => allowed.has(p));
+      if (allInside) {
+        const optIns = [];
+        for (const p of paths) {
+          const tier = planTierFor(p);
+          if (tier === "caution" && !optIns.includes("caution")) optIns.push("caution");
+          if (tier === "review" && !optIns.includes("review")) optIns.push("review");
+        }
+        return Object.assign({}, base, {
+          schema: 3,
+          plan_id: plan.id,
+          plan_file: planFile,
+          plan_hash: plan.plan_hash,
+          opt_ins: optIns,
+        });
+      }
+    }
+    return Object.assign({}, base, { schema: 2 });
   }
 
   function payloadText() {
@@ -1071,6 +1451,16 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
   }
 
   function populate() {
+    if (IS_PLAN) {
+      $("heroTitle").textContent = "磁盘清理方案";
+      $("step1Title").textContent = "核对方案";
+      $("step1Text").textContent = "默认只选 safe；谨慎/待定项需手动加入";
+      $("step2Title").textContent = "按需加入";
+      $("step2Text").textContent = "谨慎项可一键加入；待定项逐项确认";
+      $("step3Title").textContent = "勾选确认并复制";
+      $("step3Text").textContent = "核对后复制 schema 3 批准方案";
+      renderPlanCard();
+    }
     const v = DATA.meta.volume || {};
     $("rootPath").textContent = DATA.meta.root_display || DATA.meta.root || "—";
     const chips = $("metaChips");
@@ -1081,6 +1471,7 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
     chips.appendChild(chip("文件", fmtCount(DATA.meta.stats && DATA.meta.stats.files)));
     chips.appendChild(chip("规则库", DATA.meta.rules_version || "—"));
     chips.appendChild(chip("ID", DATA.meta.scan_id || "—"));
+    if (IS_PLAN && DATA.meta.plan_id) chips.appendChild(chip("方案", DATA.meta.plan_id));
 
     const usedPct = (v.used_pct === null || v.used_pct === undefined) ? null : v.used_pct;
     if (usedPct === null) {
@@ -1142,7 +1533,15 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
     $("onlySelectable").addEventListener("change", (ev) => { state.onlySelectable = ev.target.checked; state.page = 1; renderTable(); });
     $("selectVisible").addEventListener("click", () => {
       const before = selected.size;
-      filtered().forEach((e) => { if (e.selectable) selected.add(e.path); });
+      filtered().forEach((e) => {
+        if (!rowSelectable(e)) return;
+        if (IS_PLAN) {
+          const item = planItemFor(e.path);
+          if (item && item.is_delete && item.tier === "safe") addPlanItem(e.path, item);
+        } else {
+          selected.add(e.path);
+        }
+      });
       if (selected.size !== before) $("confirm").checked = false;
       renderTable();
       updateFooter();
@@ -1195,6 +1594,24 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
         toast("请按 Ctrl+C 复制。");
       }
     });
+    if (IS_PLAN) {
+      $("adoptPlan").addEventListener("click", () => {
+        const plan = activePlan();
+        if (plan) {
+          activatePlan(plan.id, true);
+          toast("已采用 " + plan.title + "，默认只选 safe 层。");
+        }
+      });
+      $("addCaution").addEventListener("click", () => {
+        const plan = activePlan();
+        if (!plan) return;
+        applyPlanSelection(true);
+        renderPlanCard();
+        renderTable();
+        updateFooter();
+        toast("已加入谨慎项；请在底部勾选确认框。");
+      });
+    }
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") closeModal();
     });
@@ -1202,8 +1619,12 @@ const DATA = /*__WINDOWS_DISK_CLEANUP_DATA__*/;
 
   populate();
   bind();
-  renderTable();
-  updateFooter();
+  if (IS_PLAN && activePlan()) {
+    activatePlan(PLAN.active, false);
+  } else {
+    renderTable();
+    updateFooter();
+  }
   // 系统主题切换时重绘使用率配色。
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     const v = DATA.meta.volume || {};

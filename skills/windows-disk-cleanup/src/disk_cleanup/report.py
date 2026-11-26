@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from disk_cleanup.model import (
     GROUP_LABELS,
@@ -61,34 +61,41 @@ def _entry_sort_key(entry: Entry) -> Tuple[int, int, int, str]:
     )
 
 
-def select_report_entries(entries: List[Entry], max_entries: int) -> Tuple[List[Entry], int]:
+def select_report_entries(
+    entries: List[Entry], max_entries: int, include_paths: Iterable[str] = ()
+) -> Tuple[List[Entry], int]:
     """Pick the entries embedded in the HTML, keeping the page small.
 
     The full list stays in ``scan.json``.  Mandatory entries are top-level
-    directories, user-data folders and every known safe/caution item; remaining
-    slots go to the largest review/keep entries.
+    directories, user-data folders, every known safe/caution item, and plan
+    items passed through ``include_paths``; remaining slots go to the largest
+    review/keep entries.
     """
+    forced_keys = {normalize(path) for path in include_paths if path}
     base: List[Entry] = []
+    forced: List[Entry] = []
     actionable: List[Entry] = []
     optional: List[Entry] = []
     seen = set()
     for entry in entries:
-        key = entry.path.lower()
+        key = normalize(entry.path)
         if key in seen:
             continue
         seen.add(key)
-        if entry.is_root or entry.is_top_level or entry.role == "data":
+        if key in forced_keys:
+            forced.append(entry)
+        elif entry.is_root or entry.is_top_level or entry.role == "data":
             base.append(entry)
         elif entry.recommendation in ("suggest", "safe", "caution"):
             actionable.append(entry)
         else:
             optional.append(entry)
     base.sort(key=_entry_sort_key)
+    forced.sort(key=_entry_sort_key)
     actionable.sort(key=lambda e: (-(e.size or 0), e.path.lower()))
     optional.sort(key=lambda e: (-(e.size or 0), e.path.lower()))
-    selected = base + actionable + optional
-    if len(selected) > max_entries:
-        selected = selected[:max_entries]
+    remaining = max(0, max_entries - len(forced))
+    selected = forced + (base + actionable + optional)[:remaining]
     selected.sort(key=_entry_sort_key)
     return selected, max(0, len(entries) - len(selected))
 
@@ -228,6 +235,94 @@ def _html_escape(text: str) -> str:
     )
 
 
+def _inspect_for_js(target: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "path": target.get("path", ""),
+        "markers": list(target.get("markers") or []),
+        "child_dirs": list(target.get("child_dirs") or []),
+        "ext_histogram": list(target.get("ext_histogram") or []),
+        "top_files": list(target.get("top_files") or []),
+        "recent_30d_ratio": target.get("recent_30d_ratio", 0.0),
+        "truncated": bool(target.get("truncated")),
+        "sensitive": bool(target.get("sensitive")),
+        "untrusted": bool(target.get("untrusted")),
+        "snippets": list(target.get("snippets") or []),
+        "skipped_reason": target.get("skipped_reason", ""),
+    }
+
+
+def _plan_tier(item: Dict[str, Any]) -> str:
+    recommendation = str(item.get("rule_recommendation", ""))
+    if item.get("action") != "delete":
+        return ""
+    if recommendation in ("suggest", "safe"):
+        return "safe"
+    if recommendation in ("caution", "review"):
+        return recommendation
+    return ""
+
+
+def build_plan_payload(
+    validation: Any,
+    plan_file: str = "",
+    scan_file: str = "",
+    inspect_data: Optional[Dict[str, Any]] = None,
+    plan_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Serialize a validated plan for the plan-report page.
+
+    The active plan defaults to ``validation.recommended``; all plans stay in
+    the page so the user can compare and switch without a CLI round trip.
+    """
+    if not validation.ok:
+        reasons = "；".join(item["reason"] for item in validation.errors[:5])
+        raise ValueError(f"方案校验未通过：{reasons}")
+    active = validation.info(plan_id)
+    plans: List[Dict[str, Any]] = []
+    for info in validation.infos.values():
+        items = []
+        for item in info.items:
+            data = dict(item)
+            data["size_h"] = human_size(item.get("size"))
+            data["tier"] = _plan_tier(item)
+            data["is_delete"] = item.get("action") == "delete"
+            items.append(data)
+        summary = info.to_dict()
+        summary.update(
+            {
+                "items": items,
+                "estimated_h": human_size(info.estimated_bytes),
+                "safe_bytes": info.tiers["safe"].bytes,
+                "caution_bytes": info.tiers["caution"].bytes,
+                "review_bytes": info.tiers["review"].bytes,
+                "delete_paths": list(info.delete_paths),
+                "excluded": [
+                    {
+                        **item,
+                        "size_h": human_size(item.get("size")),
+                    }
+                    for item in info.excluded
+                ],
+            }
+        )
+        plans.append(summary)
+    inspect_map: Dict[str, Any] = {}
+    if isinstance(inspect_data, dict):
+        for target in inspect_data.get("targets", []):
+            if isinstance(target, dict) and target.get("path"):
+                inspect_map[normalize(str(target["path"]))] = _inspect_for_js(target)
+    return {
+        "active_plan": active.id,
+        "recommended": validation.recommended,
+        "goal": validation.goal,
+        "plan_file": plan_file,
+        "scan_file": scan_file,
+        "plans": plans,
+        "warnings": list(validation.warnings),
+        "inspect": inspect_map,
+    }
+
+
 def write_scan_outputs(
     scan: ScanResult, output_dir: str, max_entries: int = 1500
 ) -> Dict[str, str]:
@@ -270,6 +365,88 @@ def write_scan_outputs(
     }
     _render("report.template.html", f"磁盘扫描报告 · {scan.root_display}", data, report_html)
     return {"scan_json": str(scan_json), "report_html": str(report_html)}
+
+
+def write_plan_outputs(
+    scan: ScanResult,
+    plan_payload: Dict[str, Any],
+    output_dir: str,
+    max_entries: int = 1500,
+) -> Dict[str, str]:
+    """Write ``plan-report.html`` only; the scan stays immutable."""
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    plans = plan_payload.get("plans") or []
+    active_id = str(plan_payload.get("active_plan") or "")
+    active = next(
+        (plan for plan in plans if str(plan.get("id", "")) == active_id),
+        plans[0] if plans else {},
+    )
+    include_paths = [
+        str(item.get("path", ""))
+        for plan in plans
+        for item in (plan.get("items") or [])
+        if item.get("path")
+    ]
+    report_entries, omitted = select_report_entries(
+        scan.entries, max_entries, include_paths=include_paths
+    )
+    inspect_map = plan_payload.get("inspect") or {}
+    entries: List[Dict[str, Any]] = []
+    for entry in report_entries:
+        data = _entry_for_js(entry)
+        fingerprint = inspect_map.get(normalize(entry.path))
+        if fingerprint:
+            data["inspect"] = fingerprint
+        entries.append(data)
+
+    report_html = out / "plan-report.html"
+    data = {
+        "kind": "plan",
+        "generated_at": iso_now(),
+        "meta": {
+            "scan_id": scan.scan_id,
+            "root": scan.root,
+            "root_display": scan.root_display,
+            "started_at": scan.started_at,
+            "finished_at": scan.finished_at,
+            "duration_s": scan.duration_s,
+            "volume": _volume_for_js(scan.volume),
+            "environment": scan.environment,
+            "stats": scan.stats.to_dict(),
+            "notes": list(scan.notes)
+            + [
+                "方案报告默认只勾选 safe 层；谨慎项和待定项需要用户明确加入。",
+                "本页不执行删除；复制选择后仍需在会话中确认，再由 Agent 预演与执行。",
+                "报告中的 Agent 证据与 inspect 摘要用于核对，不代表系统能验证语义真值。",
+            ],
+            "errors": scan.errors[:50],
+            "rules_version": scan.rules_version,
+            "omitted_entries": omitted,
+            "entry_count": len(scan.entries),
+            "scan_file": plan_payload.get("scan_file", ""),
+            "report_file": str(report_html),
+            "plan_file": plan_payload.get("plan_file", ""),
+            "plan_id": active.get("id", ""),
+            "plan_title": active.get("title", ""),
+            "plan_summary": active.get("summary", ""),
+            "plan_hash": active.get("plan_hash", ""),
+            "goal": plan_payload.get("goal", {}),
+            "plan_warnings": plan_payload.get("warnings", []),
+        },
+        "summary": summarize_entries(scan.entries),
+        "entries": entries,
+        "plan": {
+            "active": active.get("id", ""),
+            "recommended": plan_payload.get("recommended", ""),
+            "plans": plans,
+            "goal": plan_payload.get("goal", {}),
+            "warnings": plan_payload.get("warnings", []),
+            "plan_file": plan_payload.get("plan_file", ""),
+        },
+    }
+    _render("report.template.html", f"磁盘清理方案 · {scan.root_display}", data, report_html)
+    return {"plan_html": str(report_html)}
 
 
 def write_cleanup_outputs(

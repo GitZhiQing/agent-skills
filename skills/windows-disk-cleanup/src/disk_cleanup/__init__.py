@@ -1,4 +1,4 @@
 """windows-disk-cleanup: scan, review, and delete Windows disk clutter safely."""
 
-__version__ = "0.7.0"
+__version__ = "0.9.0"
 SCHEMA_VERSION = 1
