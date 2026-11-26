@@ -1,8 +1,8 @@
 # 维护脚本测试集
 
-版本：v1.6
+版本：v1.7
 
-对象：仓库根 `scripts/` 下 5 个脚本（`lib.sh` 为被 source 的公共库，随各脚本覆盖）。标准与行为定义见 [CONVENTIONS.md](CONVENTIONS.md) §2–§5、§8。涉及临时改动的用例（L-2/L-3/L-5/L-7/L-8/L-9/L-10~L-16、D-2/D-3/D-4、K-6/K-7、N-1~N-5）执行后必须还原，还原后以 L-1 全绿收尾。
+对象：仓库根 `scripts/` 下 5 个脚本（`lib.sh` 为被 source 的公共库，随各脚本覆盖）。标准与行为定义见 [CONVENTIONS.md](CONVENTIONS.md) §2–§5、§8。涉及临时改动的用例（L-2/L-3/L-5/L-7/L-8/L-9/L-10~L-22、D-2/D-3/D-4、K-6/K-7、N-1~N-5）执行后必须还原，还原后以 L-1 全绿收尾。
 
 ## 1. lint 场景（L）
 
@@ -163,7 +163,7 @@
 
 ▶ `bash scripts/skills-lint.sh`
 
-- = ERROR：该字段不是官方可移植字段
+- = ERROR：该字段不在允许集合内
 - = exit 1；还原后恢复
 
 ### L-18 description 形态与预算 warn
@@ -203,6 +203,16 @@
 
 - = warn：docs/TESTS.md 适用版本 9.9.9 与 frontmatter 不一致
 - = exit 0；还原后恢复
+
+### L-22 仅用户调用字段检出
+
+场景：临时在某 skill frontmatter 顶层加入 `disable-model-invocation: true`；另一次改成 `false`。
+
+▶ `bash scripts/skills-lint.sh`
+
+- = 值为 `true`：ok（仅用户显式调用），exit 0
+- = 值为 `false` 或其他：ERROR：只允许布尔 true，exit 1
+- = 还原后恢复
 
 ## 2. doctor 场景（D）
 

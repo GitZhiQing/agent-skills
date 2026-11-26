@@ -18,7 +18,8 @@
 
 ## 本仓库的加严项
 
-- frontmatter 顶层字段封闭为官方 6 字段。
+- frontmatter 顶层字段默认封闭为官方 6 字段；唯一例外是条件允许的 `disable-model-invocation: true`（Claude Code / VS Code Copilot 客户端扩展），只用于必须由用户显式启动的高影响 skill，且 description 必须同时写显式调用门；其他客户端忽略该字段。
+- Claude Code / Copilot 还接受 `user-invocable`、`hooks` 等客户端字段，本仓库不将其纳入共享 skill。
 - `description` 固定三段式：定位 / 正向触发 / 反向不触发；面向 agent 触发判断，不写用户宣传文案或流程摘要。
 - 每个 skill 必须有 `README.md`、`LICENSE` 与 `.claude-plugin/plugin.json`，并出现在 `.claude-plugin/marketplace.json`；`docs/TESTS.md` 应有（缺失 lint warn）。
 - 每个 skill 必须标 `metadata.version`（semver）；建议标 `metadata.category`；版本同步规则见 CONVENTIONS §4。

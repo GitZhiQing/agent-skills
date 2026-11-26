@@ -6,7 +6,7 @@
 #   L-spec         name 符合官方约束（字符集 / 长度 / 连字符）且与目录名一致
 #   L-description  description 非空、<=1024 字符、目标 <=500、三段式、不含 <>
 #   L-category     metadata.category 缺失时 warn
-#   L-fields       frontmatter 顶层字段限于官方 6 字段
+#   L-fields       frontmatter 顶层字段限于官方 6 字段 + 条件允许 disable-model-invocation: true
 #   L-independence SKILL.md 不得引用其他 skill 的目录路径
 #   L-readme-file  每个 skill 目录含 README.md 与 LICENSE，安装命令含当前 skill 名
 #   L-version      metadata.version 必须存在且为 semver；与 pyproject、src __version__、
@@ -154,10 +154,19 @@ for skill in $skills_list; do
 
   while IFS= read -r field; do
     case "$field" in
-      name|description|license|compatibility|metadata|allowed-tools) ;;
-      *) err "$skill: frontmatter 顶层字段 $field 不是官方可移植字段（规范 §3）" ;;
+      name|description|license|compatibility|metadata|allowed-tools|disable-model-invocation) ;;
+      *) err "$skill: frontmatter 顶层字段 $field 不在允许集合内（规范 §3）" ;;
     esac
   done < <(fm_top_keys "$skill")
+
+  inv="$(fm_value "$skill" disable-model-invocation || true)"
+  if [ -n "$inv" ]; then
+    if [ "$inv" = "true" ]; then
+      ok "$skill: 仅用户显式调用（disable-model-invocation: true）"
+    else
+      err "$skill: disable-model-invocation 只允许布尔 true（实际「$inv」，规范 §3）"
+    fi
+  fi
 
   fm_name="$(fm_value "$skill" name)"
   name_ok=1
