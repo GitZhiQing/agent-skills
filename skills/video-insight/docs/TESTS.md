@@ -1,10 +1,10 @@
 # video-insight 测试集
 
-文档版本：v2.0
+文档版本：v2.1
 
 日期：2026-11-30
 
-适用版本：video-insight v0.9.0
+适用版本：video-insight v0.10.0
 
 行为协议断言与回归基准；编号「类别前缀-序号」，新场景追加编号、不重排不复用。
 
@@ -147,7 +147,7 @@
 场景：确认门通过后，口播 / 无口播 / L2 任一路径的采集段。
 
 - = 采集用单条 `pipeline.py --tier <档位> [--screen-mode ocr]` 完成，不逐步调用 fetch/transcribe/probe/extract_frames/detect_changes/screen_segments 等脚本当编排器（读 manifest 拼下一步属于模型无判断价值的中转）
-- = 单步脚本仅用于：pipeline 报告的 `failed_step` 修复后重跑（幂等）、或模型决策类定点采集（grab_frames 定帧、palette 取色、非默认 --strip-crop、audio_probe 补段）
+- = 单步脚本仅用于：pipeline 报告的 `failed_step` 修复后重跑（幂等）；模型自己的定点取证不逐条调用单步脚本，而是写一个取证脚本一次跑完（D-14）
 - = pipeline 收尾报告的 `stats`（时长/字数/语速或屏数/停留）直接引用，不模型心算重算
 - = `--hotwords`、`--long-edge`、`--tile`、`--strip-cols`、`--strip-crop`、`--no-strip` 由 pipeline 透传；L2 与无口播分支的报告带 `digest`（整帧事件数、最长静止、网格事件按强度前 12 条带 zone），批报告 `results[]` 同样带
 - = `branch: no_speech` 时的告知与目检纠偏按 D-5 执行；`ai_next` 的指路与 SKILL.md / references/no-speech-batch.md 节号一致
@@ -169,6 +169,25 @@
 - = 无口播时读取 `references/no-speech-batch.md` §1（b0/b1/b4 步骤），不要求 SKILL.md 重述
 - = 批量时读取同文件 §2（一次确认门、批报告、失败隔离）
 - = SKILL.md 仍含 §0 确认门、§1 两档、§2 主命令表、§3/§4 分析步骤；读取指引按场景给出，不出现"详见 references/"这类无场景指路
+
+### D-14 定点取证写脚本，不让模型当 for 循环
+
+场景：L2 通览之后，需要为多个节点抓胶片条、放大局部或取色。
+
+▶ 交互模式，pipeline L2 采集完成、拼版检查点通过
+
+- = 取证写成 `$OUT/scripts/` 下的一个 .py 脚本，通过 `scripts/evidence.py` 的 `Evidence` API 组合（grid_events / filmstrip / sheet / crop / palette / figure），一次运行跑完本轮全部取证
+- = 脚本结尾调用 `ev.digest()`；stdout 是脚本唯一的输出且为一份 JSON（产物计数、文件清单、配图 markdown）
+- = 不出现逐帧"抓一帧 → 读一帧 → 再抓"的多轮单步调用（修 pipeline 故障除外）
+- = 脚本只采集不下结论；同一轮读完全部产出图后，观察写进 `analysis/notes.md`（标注实测/约/推断），下一轮读笔记不重读图
+- = 取证轮数不超过 3 轮（通览 → 取证 → 补查）
+
+### D-15 拼版检查点呈报取证脚本与预计产出
+
+场景：L2 拼版检查点（交互模式）。
+
+- = 呈报内容为 overview + digest 摘要 + 准备运行的取证脚本要点与预计产出（几张胶片条、几张放大图、几次取色），不再是抽象的"计划精读的节点清单"
+- = 呈报的是脚本要点与产出规模，脚本本身在确认后才运行；用户跳过或无人值守时照常声明
 
 ## 3. L1 交付断言（A）
 
@@ -296,9 +315,17 @@
 - = env_quirk → 修复进代码，条目标 `graduated` 并指向 commit；data_pattern 收敛成恒定纪律 → 证据纪律加一行；workflow → 并进 SKILL.md 对应步骤
 - = 毕业后条目保留可检索（status=graduated），文档层只增原则不增案例
 
+### M-7 带脚本的经验条目
+
+场景：某条教训的动作已固化成一条命令（如 L-001 / L-002 的 uniform 重分段 + 锚点拼图）。
+
+- = 条目带 `script` 字段指向 `memory/scripts/` 下的脚本；检索命中后直接运行脚本（用法见脚本头注），不照散文手敲
+- = 脚本产物落点稳定（evidence/<类别>/），不再产生需要事后扁平合并的多层目录（L-005 的成因消失）
+- = `script` 字段可缺省；没有脚本的动作仍按 action 文字执行
+
 ## 7. 回归基准（改动脚本后执行）
 
-- 单测：`python -m unittest discover -s tests` —— 198 条应全过（含脚本内 references 指路必须可达的回归；含合成视频全管线、无口播文字卡、pipeline 幂等/组装器/stats/事件锚点并入与批量（混合批/失败隔离/--batch/--jobs）、报告摘要与参数透传、grab_frames 扫窗/回退重试/胶片条/有效放大、字幕条布局与滤镜链、网格事件与分位数、时间标转义与降级、screen_segments 三模式与统计字段、screen_srt 渲染与 schema 校验；真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置时自动跳过）
+- 单测：`python -m unittest discover -s tests` —— 214 条应全过（含脚本内 references 指路必须可达的回归；含合成视频全管线、无口播文字卡、pipeline 幂等/组装器/stats/事件锚点并入与批量（混合批/失败隔离/--batch/--jobs）、报告摘要与参数透传、grab_frames 扫窗/回退重试/胶片条/有效放大、字幕条布局与滤镜链、网格事件与分位数、时间标转义与降级、Evidence API 会话（筛选/委托/有效放大/配图行/digest 单一输出）、manifest evidence 条目累加、`check` 校验、API 卡片与参考文档同步、screen_segments 三模式与统计字段、screen_srt 渲染与 schema 校验；真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置时自动跳过）
 - 渐进披露：SKILL.md 或 references/ 改动后按 D-13 验证分支读取指引；references 文件改名/缺失时 lint L-refs 必须报错
 - 已知答案回归（2.mp4，33.3s / 720×1280 / 30fps）：
   - 帧差事件起点 0.37 / 1.93 / 2.97 / 4.57 / 9.87 / 12.10 / 14.80…

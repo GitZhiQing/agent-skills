@@ -9,7 +9,7 @@ description: >-
 license: MIT
 compatibility: 需要 Python 3.9+ 与 ffmpeg/ffprobe；B站链接下载需 yt-dlp（或 uvx）；转写内置火山引擎 Seed ASR 托管 API（纯标准库直连），设 VOLC_BIGMODEL_API_KEY 为环境变量或复制 .env.example 为 .env（无口播分支 / 已有转写稿 / L2 不需要）；OCR 回退（无读图能力时）设 PADDLEOCR_ACCESS_TOKEN 接官方托管 API，或本地安装 paddleocr；时间标需 ffmpeg 带 drawtext 与系统字体，缺失则不烧
 metadata:
-  version: 0.9.0
+  version: 0.10.0
   category: media
 ---
 
@@ -76,7 +76,7 @@ metadata:
 
 **分工边界**：pipeline 只做机械采集；确认门（§0）、读图成稿、内容分析（§3/§4）与视觉决策由模型做。**确认门前禁止调用 pipeline**（doctor 是唯一例外）。
 
-**单步命令（仅排查与补采）**：修复失败步骤、或模型决策类的定点采集才单步调用——`grab_frames.py --at "t1,t2" / --range "T1:T2" / --around T`（定帧/放大/扫窗/胶片条）、`palette.py --at T --crop WxH+X+Y`（取色）、`audio_probe.py [--range 起:止]`（补音频段）、`extract_frames.py [--strip-crop ...]`（非默认字幕带布局）、`screen_ocr.py --segments ...`（重跑 OCR）、`screen_srt.py transcript.screen.json`（成稿 SRT 机械渲染）、`doctor.py --workdir <目录>`（复检环境）。单步产物照常记入 manifest。
+**单步命令与取证脚本**：pipeline 报 `failed_step` 时才单步重跑对应脚本修故障；模型自己的定点取证写成一个脚本一次跑完（§4，API 见 `references/scripted-evidence.md`，`python $S/evidence.py --api` 打印 API 卡片）。产物照常记入 manifest；交付前 `python $S/evidence.py check $OUT` 校验证据链接。
 
 **失败先检索再诊断（硬顺序）**：任一步骤报错，先拿报错签名 `grep -i` 本技能 `memory/lessons/`（trigger 字段），命中即按条目 action 行动，未命中才从头诊断。数据形态异常同理：统计反直觉、机械结论与目检矛盾时，先按形态关键词查 memory 再动手。
 
@@ -93,18 +93,16 @@ metadata:
 5. **主张与准确性核查**：逐个主张标注 属实/存疑/违规（金融类必查合规：承诺收益、确定性结论、诱导开户）。
 6. 按 `references/output-template.md` 的 L1 骨架写 02-内容分析.md。
 
-## 4. L2 怎么做（读 evidence/ + data/*.json）
+## 4. L2 怎么做（读 evidence/ + data/*.json，按"轮"推进）
 
-L2 基础证据（overview 拼版、字幕带、帧差、音频）已由 `pipeline.py --tier L2` 采集完毕；以下是你的分析工作。
+L2 基础证据已由 `pipeline.py --tier L2` 采集完毕。分析按轮进行：每轮 = **一次脚本运行 + 一次读图 + 一次落笔记**，最多 3 轮——不让模型自己当 for 循环逐帧抓读。
 
-1. **通览**：读 overview 拼版（格上时间标即采样时刻；`time_labels: false` 时查 data/frames_overview.json），先看信息增长节奏与模板复用痕迹。
-2. **圈关键节点**：用报告 `digest`（网格事件带位置，见 references/visual-analysis.md S12）定位每次画面变化，与文案分段对齐——"画面何时动、动在哪、和口播搭不搭"；要看是什么变化就 `--around T` 出胶片条（S13）。
-3. **拼版检查点（交互模式）**：定帧 / 放大 / 取色等重投入步骤前，把 overview 拼版图 + changes 事件表摘要 + 计划精读的节点清单呈报用户（一句话 + 证据），确认方向后再继续——L2 全程 30–40 分钟，方向跑偏要等交付才发现就太晚了（时点自然落在 pipeline 采集完成后、你的第一个定点调用前）。用户可显式跳过（「跑完直接给」，manifest 记录 `skipped_checkpoint`）；无人值守自动跳过并在 declaration 声明。
-4. **下断言前必回查**：任何时间断言，落笔前用 grab_frames 定帧或 JSON 数据支撑一次；字幕逐字核对用 subtitle-strip + 局部放大。
-5. **音频三层交叉**：停顿 RMS / 噪声底 / 频谱图三层一致才写有无 BGM（S7）；无音轨时此层跳过（steps.audio_probe 为 skipped_no_audio_track）。
-6. **取色只信区域众数**：palette.py，禁止 1×1 采样——单像素取到白底就会给出误导色。
-7. 按 `references/visual-analysis.md` 的清单过一遍画面元素，写 03/04/05。
-8. 收尾：抽查 evidence/ 文件与 manifest 一致；临时目录已由脚本清理；把证据文件索引附在报告末尾。
+1. **通览**：读 overview 拼版 + 报告 `digest`，看信息增长节奏与模板复用痕迹，圈出要精读的节点（网格事件 S12、静止期、口播分段）。
+2. **拼版检查点（交互模式）**：重投入前呈报 overview + digest 摘要 + **准备运行的取证脚本和预计产出**（几张胶片条、几张放大图、几次取色），确认方向再继续——L2 全程 30–40 分钟，方向跑偏要等交付才发现就太晚了。用户可显式跳过（「跑完直接给」，manifest 记录 `skipped_checkpoint`）；无人值守自动跳过并在 declaration 声明。
+3. **写取证脚本，一次跑完本轮取证**：按 `references/scripted-evidence.md` 写一个脚本放 `$OUT/scripts/`——每个节点一张胶片条、关键区域放大、取色——结尾 `ev.digest()`；脚本只采集不下结论。宿主有子代理时可把读图批分派出去（同文件 §5）。
+4. **一次读完、落笔记**：同一轮读完全部产出图，观察按时间写进 `analysis/notes.md`（标注实测/约/推断）；之后的轮次读笔记，不重读图。
+5. **硬规则**：时间断言落笔前用定帧或 JSON 支撑一次（R1）；音频三层一致才写有无 BGM（S7）；取色只用区域众数（R3）；数字断言先放大（R9）。
+6. 按 `references/visual-analysis.md` 过画面元素清单写 03/04/05；收尾跑 `python $S/evidence.py check $OUT`，证据索引附在报告末尾。
 
 ## 5. 判断纪律（详见 references/evidence-discipline.md，此处只列要点）
 
@@ -131,4 +129,5 @@ L2 基础证据（overview 拼版、字幕带、帧差、音频）已由 `pipeli
 | 写 01/02/03/04/05 报告 | `references/output-template.md` |
 | 下断言前核对表述档位与硬规则 | `references/evidence-discipline.md` |
 | L2 画面元素检查、layout.json 口径、BGM 三层判断 | `references/visual-analysis.md` |
+| L2 定点取证、要写取证脚本、报告配图 | `references/scripted-evidence.md` |
 | 失败诊断前检索历史教训 | `memory/INDEX.md` |

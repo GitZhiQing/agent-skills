@@ -169,6 +169,71 @@ def grab(
     raise last_err or RuntimeError(f"no frame produced at t={t} (past last frame?)")
 
 
+def tile_frames(
+    input_path: Path,
+    out_dir: Path,
+    times: list[float],
+    *,
+    name: str,
+    tile: str,
+    cell_width: int,
+    long_edge: int,
+    font: str | None,
+    dims: tuple[int, int, int],
+    subdir: str = "filmstrip",
+    tag: str | None = None,
+) -> dict:
+    """One tiled image of the frames at `times`, each cell stamped with its own time.
+
+    `tag` tells filmstrips apart in the file name; a sheet without one is
+    named after `name` alone, so re-running a script overwrites its own
+    products instead of piling up copies."""
+    cols, rows = (int(x) for x in tile.split("x"))
+    width, height, _ = dims
+    # Cells as large as the long-edge budget allows in both directions.
+    cell_w = min(cell_width, long_edge // cols, (long_edge // rows) * width // height)
+    cell_w = max(2, cell_w - cell_w % 2)
+    dropped = max(0, len(times) - cols * rows)
+    times = times[: cols * rows]
+
+    target_dir = out_dir / "evidence" / subdir
+    target_dir.mkdir(parents=True, exist_ok=True)
+    stem = f"{name}_{tag}" if tag else name
+    tmp = out_dir / "tmp" / f"{subdir}_{stem}"
+    tmp.mkdir(parents=True, exist_ok=True)
+    labelled = False
+    try:
+        for i, moment in enumerate(times):
+            label = label_filter(font, 16, text=fmt_label(moment)) if font else None
+            cell = grab(input_path, moment, tmp / f"f{i:02d}.png", crop=None, zoom=1,
+                        flags="neighbor", label=label, scale=f"{cell_w}:-2")
+            labelled = labelled or bool(cell["labelled"])
+        target = target_dir / f"{stem}_{cols}x{rows}.jpg"
+        run([
+            "ffmpeg", "-hide_banner", "-nostats", "-start_number", "0",
+            "-i", str(tmp / "f%02d.png"), "-vf", f"tile={cols}x{rows}",
+            "-frames:v", "1", "-q:v", "3", "-y", str(target),
+        ])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            (out_dir / "tmp").rmdir()
+        except OSError:
+            pass
+    return {
+        "type": "sheet",
+        "name": name,
+        "tag": tag,
+        "t": times[0] if times else None,
+        "times": times,
+        "tile": f"{cols}x{rows}",
+        "cell_width": cell_w,
+        "frames_dropped": dropped,
+        "time_labels": labelled,
+        "file": str(target),
+    }
+
+
 def filmstrip(
     input_path: Path,
     out_dir: Path,
@@ -184,49 +249,14 @@ def filmstrip(
     font: str | None,
     dims: tuple[int, int, int],
 ) -> dict:
-    """One tiled image of the frames from t-before to t+after, each cell stamped with its time."""
-    cols, rows = (int(x) for x in tile.split("x"))
-    width, height, _ = dims
-    # Cells as large as the long-edge budget allows in both directions.
-    cell_w = min(cell_width, long_edge // cols, (long_edge // rows) * width // height)
-    cell_w = max(2, cell_w - cell_w % 2)
-    times = expand_around(t, before, after, step)
-    dropped = max(0, len(times) - cols * rows)
-    times = times[: cols * rows]
-
-    tmp = out_dir / "tmp" / f"filmstrip_{name}_{t:g}"
-    tmp.mkdir(parents=True, exist_ok=True)
-    target_dir = out_dir / "evidence" / "filmstrip"
-    target_dir.mkdir(parents=True, exist_ok=True)
-    labelled = False
-    try:
-        for i, moment in enumerate(times):
-            label = label_filter(font, 16, text=fmt_label(moment)) if font else None
-            cell = grab(input_path, moment, tmp / f"f{i:02d}.png", crop=None, zoom=1,
-                        flags="neighbor", label=label, scale=f"{cell_w}:-2")
-            labelled = labelled or bool(cell["labelled"])
-        target = target_dir / f"{name}_around_{t:g}s_{cols}x{rows}.jpg"
-        run([
-            "ffmpeg", "-hide_banner", "-nostats", "-start_number", "0",
-            "-i", str(tmp / "f%02d.png"), "-vf", f"tile={cols}x{rows}",
-            "-frames:v", "1", "-q:v", "3", "-y", str(target),
-        ])
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-        try:
-            (out_dir / "tmp").rmdir()
-        except OSError:
-            pass
-    return {
-        "type": "filmstrip",
-        "t": t,
-        "times": times,
-        "tile": f"{cols}x{rows}",
-        "cell_width": cell_w,
-        "frames_dropped": dropped,
-        "time_labels": labelled,
-        "file": str(target),
-    }
+    """Filmstrip: tile_frames over the frames from t-before to t+after."""
+    record = tile_frames(
+        input_path, out_dir, expand_around(t, before, after, step),
+        name=name, tile=tile, cell_width=cell_width, long_edge=long_edge,
+        font=font, dims=dims, tag=f"around_{t:g}s",
+    )
+    record.update(type="filmstrip", t=t)
+    return record
 
 
 def merge_grabs(grabs_path: Path, input_path: Path, records: list[dict]) -> dict:

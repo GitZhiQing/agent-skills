@@ -3,7 +3,7 @@
 > 本文是 video-insight 技能的当前设计规格：定位、档位、流程、结构、决策理由、输出契约与验证方式。
 > 行为约束见 `references/evidence-discipline.md`，画面方法见 `references/visual-analysis.md`，报告骨架见 `references/output-template.md`，无口播与批量分支见 `references/no-speech-batch.md`；对外接口以 `SKILL.md` 为准。
 
-| 文档版本 | v1.0 | 日期 | 2026-11-30 | 实现版本 | video-insight v0.9.0 |
+| 文档版本 | v1.0 | 日期 | 2026-11-30 | 实现版本 | video-insight v0.10.0 |
 | --- | --- | --- | --- | --- | --- |
 
 ## 1. 定位与边界
@@ -81,7 +81,7 @@ pipeline 收尾输出一份 JSON 报告（branch / steps / ready / stats / ai_ne
 
 ### 3.2 记忆闭环
 
-判断类经验的流动回路：doctor 后按平台/输入形态检索 `memory/INDEX.md` 与 `lessons/*.json`，命中条目并入确认门环境事实句 → 任一步骤失败先拿报错签名 grep trigger（命中按 action 行动，未命中才从头诊断——硬顺序）→ 数据形态异常（统计反直觉、机械结论与目检矛盾）按形态关键词检索 → 收尾三问（有无环境坑 / 数据形态新知 / 流程摩擦）有则写回新条目 → `used ≥ 3` 或 action 多次验证稳定即毕业（env_quirk 修代码、data_pattern 进证据纪律一行、workflow 并进 SKILL.md 步骤，条目标 graduated）。单条一个文件便于 grep 与 git diff；entry schema 见 `memory/INDEX.md` 头注与设计决策 23。
+判断类经验的流动回路：doctor 后按平台/输入形态检索 `memory/INDEX.md` 与 `lessons/*.json`，命中条目并入确认门环境事实句 → 任一步骤失败先拿报错签名 grep trigger（命中按 action 行动，未命中才从头诊断——硬顺序）→ 数据形态异常（统计反直觉、机械结论与目检矛盾）按形态关键词检索 → 收尾三问（有无环境坑 / 数据形态新知 / 流程摩擦）有则写回新条目 → `used ≥ 3` 或 action 多次验证稳定即毕业（env_quirk 修代码、data_pattern 进证据纪律一行、workflow 并进 SKILL.md 步骤，条目标 graduated）。单条一个文件便于 grep 与 git diff；entry schema 见 `memory/INDEX.md` 头注与设计决策 23。条目可带 `script` 字段（指向 `memory/scripts/`）：动作固化成一条命令后，检索命中直接运行脚本。
 
 ## 4. 目录结构
 
@@ -94,10 +94,11 @@ video-insight/
 │   ├─ SPEC.md     本文（设计规格与决策理由）
 │   └─ TESTS.md             行为协议断言与回归基准
 ├─ presets/hotwords/        领域热词预设：finance.txt / education.txt / tech.txt
-├─ memory/                  经验层：INDEX.md 检索入口 + lessons/NNN-slug.json（git 追踪，跨机共享）
+├─ memory/                  经验层：INDEX.md 检索入口 + lessons/NNN-slug.json（git 追踪，跨机共享）；scripts/ 放条目自带的动作脚本
 ├─ scripts/
 │   ├─ _common.py           子进程封装、JSON 读写、manifest 记账、env/.env 配置读取
 │   ├─ pipeline.py          一键采集编排（单条 / 批量）：fetch→probe→transcribe→无口播分支→L2 基础证据，幂等，含 ocr 路径成稿组装器与批报告
+│   ├─ evidence.py          取证 API：可 import 的 Evidence 会话 + --api 卡片 + check 校验，供模型现写的取证脚本组合
 │   ├─ doctor.py            环境自检 → 一个 JSON 判决
 │   ├─ asr_volc.py          火山 Seed ASR 托管 API 薄客户端（纯标准库 submit + query 轮询）
 │   ├─ fetch.py             链接下载（B站）+ 未支持平台快速失败
@@ -114,7 +115,7 @@ video-insight/
 ├─ references/              无口播与批量 / 输出模板 / 证据纪律 / 画面分析手册（按需加载）
 ├─ .claude-plugin/
 │   └─ plugin.json          Claude Code plugin 元数据
-└─ tests/                   198 条单测（解析函数与各脚本单元 / 合成视频全管线 / 无口播文字卡 / pipeline 幂等/组装器/批量/锚点并入 / 分段模式 / SRT 渲染；fixtures/ 含微动画分段 fixture）
+└─ tests/                   214 条单测（解析函数与各脚本单元 / 合成视频全管线 / 无口播文字卡 / pipeline 幂等/组装器/批量/锚点并入 / Evidence API / 分段模式 / SRT 渲染；fixtures/ 含微动画分段 fixture）
 ```
 
 ## 5. 关键设计决策
@@ -149,6 +150,9 @@ video-insight/
 28. **证据图按读图上限出图（v0.9.0）**：宿主读图端会把长边超过约 2000px 的图片缩小（ZCode 实测：1080×10800 的字幕长条读进来只剩约 200px 宽）。所有拼图产物以 `--long-edge`（默认 2000）为硬约束：字幕条从单列 60 格改为 `--strip-cols 2` 的网格、行数按上限反算（短视频按实际帧数收紧）；整帧定帧超过上限时缩到上限。**取舍**：格内字号随列数减半（1080p 每格 540px），但以原分辨率到达读图端，逐字核对从不可靠变为可行；`--strip-cells` 保留为显式覆盖。
 29. **时间标烧进格子**：drawtext 把每格的采样时刻（fps 采样的 pts，HH:MM:SS.mmm）画在左上角；胶片条每格画自己的绝对时间（MM:SS.s）。帧时间戳仍由 showinfo 写入 `data/frames_*.json`（口径不变），烧标只是把"查 JSON 对格子"从模型手里拿走，消除"第几格是第几秒"的心算错误。drawtext 或系统字体缺失时自动不烧，并在 JSON 与 stdout 标 `time_labels: false`（doctor 以 warn 报告）——CI 与无字体环境不因此失败。
 30. **帧差补网格通道**：整帧亮度平均差对颗粒噪声不稳（静止画面加轻噪即 0 静止期）、对小标注不敏感（合成样本 5 处变化漏 2 处）。新增 `grid` 段：帧按面积平均缩到约 40px 一格后逐格差分，输出带位置（cell / 九宫格 zone）的事件与逐帧最强格的 p50/p90/p99。**边界**：现有 `events` / `stills` / stdout 形态一字不动（已知答案与分段逻辑不受影响）；grid 是新增事实，阈值如何选仍由模型对照分位数决定（决策 22 的延伸，不加自动判定）。配套：`grab_frames --around` 胶片条让"变化是什么"可直接看见；裁剪放大记录 `effective_zoom`（R9 的机械化）；pipeline 报告带 `digest` 并透传 `--hotwords` 与出图参数。
+31. **定点取证改为模型现写脚本（v0.10.0）**：借鉴 CodeAct / Code Mode 一类做法——交互单元从"一次工具调用"变成"一个程序"。pipeline 是预写好的那半个程序；`scripts/evidence.py` 补上另半个：可 import 的 `Evidence` 会话（grid_events / sheet / filmstrip / keyframe / crop / palette / figure / digest），模型针对眼前这条视频写一个脚本放 `$OUT/scripts/`，一次跑完全部定点取证，stdout 只有一份 digest。**动机**：逐帧"抓一帧、读一帧"至少两轮调用，且图留在上下文里每轮重发；实测一个 20 行脚本一次运行完成约 50 次 ffmpeg 调用（11 秒）。**边界**（与决策 22 一致）：脚本只采集不下结论；长采集仍走 pipeline；单步命令只用于修故障；不依赖任何宿主特性（纯标准库 + Bash），宿主自带 Code Mode 时只是多包一层。产物统一记入 manifest 的 `evidence` 条目（同路径只记一次，重跑幂等）；`figure()` 返回相对路径的 markdown 行并由 digest 汇总，杜绝手拼路径（L-005 的根因）。配套 `evidence.py check <OUT>` 把 R2"归档即校验"中证据链接可达这一半机械化。
+32. **拼版检查点的呈报对象升级为脚本**：用户确认的是"准备运行的取证脚本和预计产出"，比节点清单更具体、更好估预算；脚本留在 `$OUT/scripts/`，报告"方法与口径"可引用，取证过程可重放。
+33. **经验条目可带脚本**：`memory/lessons/*.json` 增加可选 `script` 字段，指向 `memory/scripts/` 下已固化的动作。判断类经验仍是散文，但动作一旦稳定成一条命令就写成脚本，检索命中后直接运行——与毕业机制同向（用满即毕业进工具层），中间多一级"可重放的教训"。首个例子 `dense_events_backfill.py` 固化 L-001 / L-002 的动作。
 
 ## 6. 输出契约
 
@@ -159,6 +163,7 @@ video-insight/
 ├─ video.mp4                       链接输入时 fetch.py 的产物
 ├─ transcript.srt | .txt | .json   转写三件套
 ├─ transcript.screen.srt | .json   无口播分支：画面文案稿（模型逐屏成稿）
+├─ scripts/                       模型现写的取证脚本（每轮一个；报告"方法与口径"可引用、可重放）
 ├─ data/
 │   ├─ changes.json                画面变化时刻表 + 静止期
 │   ├─ screen_segments.json        无口播分支：逐屏文案区间 + 建议定帧时刻
@@ -168,9 +173,11 @@ video-insight/
 │   ├─ frames_overview.json        拼版每格的精确时间戳
 │   ├─ frames_subtitle_strip.json  字幕轨每格时间戳
 │   ├─ grabs.json                  定帧 / 放大 / 胶片条记录（同一视频累加，重抓同文件则替换）
+│   ├─ palettes.json               Evidence.palette() 的累加结果
 │   └─ layout.json                 版式分区测量（模型目测写入）
 ├─ analysis/
 │   ├─ 01-转写校对.md | 01-画面文案稿.md  （二选一，按有无口播）
+│   ├─ notes.md                   逐轮观察笔记（实测/约/推断），下一轮读它不重读图
 │   ├─ 02-内容分析.md               L1 终点
 │   ├─ 03-画面分析.md               L2
 │   ├─ 04-音画对齐.md               L2
@@ -180,6 +187,7 @@ video-insight/
     ├─ subtitle-strip/ 字幕网格（每格带时间标）
     ├─ keyframes/      定帧
     ├─ crops/          局部放大
+    ├─ figures/        报告配图副本（长边 ≤1600；原图留在原处作证据）
     ├─ filmstrip/      胶片条（--around T，每格带绝对时间）
     ├─ ocr_frames/     无口播分支 OCR 用帧（每屏一张，screen_ocr.json 引用）
     └─ audio/          频谱图
@@ -199,7 +207,7 @@ video-insight/
 
 | 手段 | 内容 |
 | --- | --- |
-| 单测 | `python -m unittest discover -s tests`：198 条（解析函数与各脚本单元 + 合成视频全管线集成 + 无口播文字卡集成 + pipeline 幂等/组装器/stats/批量/事件锚点并入 + 分段三模式与统计字段 + SRT 渲染与 schema 校验 + 微动画 fixture 三断言 + 字幕条布局/滤镜链/网格事件/胶片条命令/有效放大/时间标转义/报告摘要/参数透传；真实托管 API 用例设 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN` 后才会执行，否则跳过） |
+| 单测 | `python -m unittest discover -s tests`：214 条（解析函数与各脚本单元 + 合成视频全管线集成 + 无口播文字卡集成 + pipeline 幂等/组装器/stats/批量/事件锚点并入 + 分段三模式与统计字段 + SRT 渲染与 schema 校验 + 微动画 fixture 三断言 + 字幕条布局/滤镜链/网格事件/胶片条命令/有效放大/时间标转义/报告摘要/参数透传 + Evidence API 会话/manifest 累加/check 校验/API 卡片同步；真实托管 API 用例设 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN` 后才会执行，否则跳过） |
 | 确认门走查 | 改动 SKILL.md §0 / §2 / §4 或 references/no-speech-batch.md 后，对照测试集 D-1~D-12 逐条桌面推演新措辞（断言关键词均能在 SKILL.md 中锚定） |
 | 经验闭环走查 | 改动 SKILL.md 检索/写回措辞或 memory 结构后，对照测试集 M-1~M-6 逐条桌面推演（三个检索入口、写回三问、反规范、毕业条件） |
 | pipeline 回归 | 无口播合成文字卡（无音轨）：pipeline `--tier L1 --screen-mode frames` 一次跑通（branch=no_speech、keyframes 每屏一帧、declaration.no_speech_switch）；复跑全 skipped（幂等）；预置 transcript.srt 的 voiced 合成视频跑 `--tier L2`（基础证据齐全、audio_probe ok；无音轨时 skipped_no_audio_track）；混合批（转写稿 + 文字卡 + 失败条目）一条命令出批报告（失败隔离、batch-report.json 落盘、`--batch` 清单与 `--jobs 2` 并发） |
