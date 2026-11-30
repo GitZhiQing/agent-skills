@@ -1,6 +1,6 @@
 {
   "name": "video-insight",
-  "description": "拉片级视频内容与画面分析（L1 文案档 / L2 画面档，pipeline 一键机械采集，结论带帧证据）",
-  "version": "0.10.0",
+  "description": "拉片级视频内容与画面分析：按目标组合 REPORT.md 或对话内速览，L1 文案档 / L2 画面档，结论带证据配图",
+  "version": "0.11.0",
   "author": { "name": "QING" }
 }

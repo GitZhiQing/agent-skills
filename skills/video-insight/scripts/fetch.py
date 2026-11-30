@@ -18,7 +18,12 @@ live test.
 
 Usage:
     python fetch.py <url> [--output-dir DIR] [--ytdl-format "bv*+ba/b"]
-        [--cookies-from-browser chrome|edge|firefox]
+        [--cookies-from-browser chrome|edge|firefox] [--no-meta]
+
+The platform's own metadata (title, uploader, tags, chapters...) is dumped
+with `yt-dlp -J` into <output-dir>/meta.platform.json: the report header and
+the ASR hotword context use the creator's own words for the topic. --no-meta
+skips it; a failed dump never fails the download.
 """
 
 from __future__ import annotations
@@ -31,7 +36,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import fail_manifest, run, update_manifest  # noqa: E402
+from _common import fail_manifest, run, update_manifest, write_json  # noqa: E402
 
 SUPPORTED_HOSTS = {
     "bilibili": ("bilibili.com", "b23.tv"),
@@ -102,6 +107,56 @@ def verify_playable(path: Path) -> float:
     return duration
 
 
+META_FIELDS = ("title", "uploader", "upload_date", "duration", "view_count",
+               "like_count", "comment_count", "tags", "categories", "chapters")
+
+
+def build_meta_cmd(url: str, cookies_from_browser: str | None) -> list[str] | None:
+    """yt-dlp's metadata dump (-J) for the same URL, or None without yt-dlp."""
+    base = yt_dlp_cmd()
+    if base is None:
+        return None
+    cmd = base + ["-J", "--no-playlist", "--no-warnings"]
+    if cookies_from_browser:
+        cmd += ["--cookies-from-browser", cookies_from_browser]
+    cmd.append(url)
+    return cmd
+
+
+def pick_meta(info: dict) -> dict:
+    """The handful of fields a report can use out of yt-dlp's dump; nothing else."""
+    meta = {key: info[key] for key in META_FIELDS if info.get(key) not in (None, [], "")}
+    description = (info.get("description") or "").strip()
+    if description:
+        meta["description"] = description[:2000]
+    return meta
+
+
+def fetch_platform_meta(url: str, cookies_from_browser: str | None,
+                        out_dir: Path) -> tuple[Path | None, str | None]:
+    """Save meta.platform.json next to the video; returns (path, error)."""
+    cmd = build_meta_cmd(url, cookies_from_browser)
+    path = out_dir / "meta.platform.json"
+    if cmd is None:
+        path.unlink(missing_ok=True)
+        return None, "yt-dlp not found"
+    try:
+        proc = run(cmd, check=False, timeout=300)
+        if proc.returncode != 0:
+            path.unlink(missing_ok=True)
+            return None, proc.stderr[-300:]
+        info = json.loads(proc.stdout)
+        meta = pick_meta(info if isinstance(info, dict) else {})
+        if not meta:
+            path.unlink(missing_ok=True)
+            return None, "metadata dump carried no usable fields"
+    except Exception as exc:
+        path.unlink(missing_ok=True)
+        return None, str(exc)[:300]
+    write_json(path, meta)
+    return path, None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("url")
@@ -110,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="yt-dlp format selector (default best video+audio)")
     parser.add_argument("--cookies-from-browser", default=None,
                         help="Forwarded to yt-dlp for premium/gated content")
+    parser.add_argument("--no-meta", action="store_true",
+                        help="Skip the metadata dump (meta.platform.json)")
     args = parser.parse_args(argv)
 
     platform, host = classify(args.url)
@@ -146,17 +203,27 @@ def main(argv: list[str] | None = None) -> int:
         if proc.returncode != 0 or not target.exists():
             raise RuntimeError(f"yt-dlp failed:\n{proc.stderr[-2000:]}")
         duration = verify_playable(target)
+        if args.no_meta:
+            (out_dir / "meta.platform.json").unlink(missing_ok=True)
+        meta_path, meta_error = (None, None) if args.no_meta else fetch_platform_meta(
+            args.url, args.cookies_from_browser, out_dir)
+        outputs = [target] + ([meta_path] if meta_path else [])
         record = update_manifest(
-            out_dir, "fetch", status="ok", outputs=[target],
+            out_dir, "fetch", status="ok", outputs=outputs,
             extra={"platform": platform, "url": args.url,
                    "duration_s": round(duration, 3)},
         )
-        print(json.dumps({
+        summary = {
             "platform": platform, "file": str(target),
             "bytes": target.stat().st_size,
             "duration_s": round(duration, 3),
             "status": record["status"],
-        }, ensure_ascii=False))
+        }
+        if meta_path:
+            summary["platform_meta"] = str(meta_path)
+        if meta_error:
+            summary["platform_meta_error"] = meta_error
+        print(json.dumps(summary, ensure_ascii=False))
         return 0
     except Exception as exc:
         fail_manifest(out_dir, "fetch", exc)

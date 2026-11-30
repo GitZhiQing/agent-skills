@@ -24,9 +24,12 @@ scripts. Scripts collect, they do not conclude: reading the images and judging
 them stays with the model.
 
 Usage:
-    python evidence.py --api          print the one-page API card
-    python evidence.py check <OUT>    verify a finished OUT: manifest statuses
-                                      and every evidence link in analysis/*.md
+    python evidence.py --api            print the one-page API card
+    python evidence.py issues <OUT>     validate data/issues.json and print the
+                                        report's problem list as markdown
+    python evidence.py check <OUT>      verify a finished OUT: manifest statuses,
+                                        every evidence link in analysis/*.md, the
+                                        issue list's evidence and figures
 Exit codes: 0 ok / 1 problems found / 2 usage error.
 """
 
@@ -40,7 +43,7 @@ import subprocess
 import sys
 from collections import Counter
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -49,6 +52,7 @@ import palette as palette_mod  # noqa: E402
 from _common import (  # noqa: E402
     LONG_EDGE_DEFAULT,
     find_font,
+    fmt_label,
     read_json,
     run,
     write_json,
@@ -77,14 +81,19 @@ API_CARD = """video-insight 取证 API — scripts/evidence.py（可 import；�
 
 交付
     ev.figure(图或t, "图注", name="slug", crop=None, zoom=4)        # 生成 evidence/figures/ 副本，markdown 图片行进 digest
+    ev.issue("P0", "问题", evidence=[路径...], t=7.5, where="…", fix="…", figure=图片行)
+                                                                     # 追加一条发现到 data/issues.json（路径自动转相对）
     ev.digest()                                                     # 打印并返回本轮产物清单（唯一的 stdout 输出）——脚本的最后一行
 
 规则
     脚本只采集不下结论；长采集走 pipeline；写 .py 文件运行（不要 python -c）
-    python evidence.py check <OUT>      交付前校验 manifest 与 analysis/*.md 里的证据链接
+    python evidence.py issues <OUT>    校验 data/issues.json 并打印报告的问题清单
+    python evidence.py check <OUT>      交付前校验 manifest、analysis/*.md 证据链接、问题清单
 """
 
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
+SEVERITIES = ("P0", "P1", "P2")
+LEVEL_TITLES = {"P0": "P0（不改就等于没改）", "P1": "P1（明显提升）", "P2": "P2（细节）"}
 
 
 def _now() -> str:
@@ -283,6 +292,50 @@ class Evidence:
         self._keep([path], "palette")
         return result
 
+    # ------------------------------------------------------------ findings
+    def issue(self, severity: str, problem: str, *, evidence, t=None, where=None,
+              layer=None, why=None, fix=None, figure=None) -> dict:
+        """Append one finding to data/issues.json — what `evidence.py issues`
+        renders into the report. Paths are stored relative to the OUT; a
+        figure() markdown line is accepted as `figure`."""
+        if severity not in SEVERITIES:
+            raise ValueError(f"severity must be one of {SEVERITIES}, got {severity!r}")
+        path = self.out_dir / "data" / "issues.json"
+        issues = (read_json(path) if path.exists() else {}).get("issues") or []
+        entry = {
+            "id": f"{severity}-{sum(1 for i in issues if i.get('severity') == severity) + 1}",
+            "severity": severity,
+            "layer": layer,
+            "t": t,
+            "where": where,
+            "problem": problem,
+            "why": why,
+            "fix": fix,
+            "evidence": [self._relative(item) for item in evidence],
+            "figure": self._relative(figure) if figure else None,
+        }
+        for index, existing in enumerate(issues):
+            if all(existing.get(key) == entry[key]
+                   for key in ("severity", "t", "where", "problem")):
+                entry["id"] = existing.get("id") or entry["id"]
+                issues[index] = entry
+                break
+        else:
+            issues.append(entry)
+        write_json(path, {"issues": issues})
+        self._keep([path], "issues")
+        return entry
+
+    def _relative(self, target) -> str:
+        """OUT-relative posix path; a markdown line from figure() yields its path."""
+        if isinstance(target, str) and target.startswith("!["):
+            target = (self.out_dir / "analysis"
+                      / target.rsplit("](", 1)[1].rstrip(")")).resolve()
+        try:
+            return Path(target).resolve().relative_to(self.out_dir).as_posix()
+        except ValueError:
+            return str(target)
+
     # ----------------------------------------------------------- delivery
     def figure(self, source, caption, *, name=None, crop=None, zoom: int = 4,
                max_edge: int = 1600) -> str:
@@ -335,12 +388,140 @@ class Evidence:
         return payload
 
 
+def _resolve(out_dir: Path, target: str) -> Path:
+    path = Path(target)
+    return path if path.is_absolute() else out_dir / path
+
+
+def _alive(path: Path) -> bool:
+    return path.exists() and path.stat().st_size > 0
+
+
+def load_issues(out_dir: Path) -> tuple[list[dict], list[str]]:
+    """(issues, problems) from data/issues.json.
+
+    Every issue needs a P0/P1/P2 severity, a problem, and evidence that exists;
+    a P0 or P1 whose evidence lives under evidence/ (a frame-based finding)
+    also needs a figure — the report shows what the reader should look at.
+    """
+    out_dir = Path(out_dir)
+    path = out_dir / "data" / "issues.json"
+    if not path.exists():
+        return [], ["data/issues.json missing"]
+    try:
+        issues = (read_json(path) or {}).get("issues")
+    except Exception as exc:
+        return [], [f"data/issues.json unreadable: {exc}"]
+    if not isinstance(issues, list):
+        return [], ["data/issues.json has no \"issues\" list"]
+    problems: list[str] = []
+    clean: list[dict] = []
+    for index, issue in enumerate(issues, 1):
+        if not isinstance(issue, dict):
+            problems.append(f"#{index}: issue must be an object")
+            continue
+        label = str(issue.get("id") or f"#{index}")
+        if issue.get("severity") not in SEVERITIES:
+            problems.append(f"{label}: severity must be one of {SEVERITIES}")
+        problem = issue.get("problem")
+        if not isinstance(problem, str) or not problem.strip():
+            problems.append(f"{label}: empty problem")
+            problem = ""
+        moment = issue.get("t")
+        if moment is not None and (
+                isinstance(moment, bool) or not isinstance(moment, (int, float))
+                or not math.isfinite(float(moment))):
+            problems.append(f"{label}: t must be a finite number or null")
+            moment = None
+        evidence = issue.get("evidence")
+        if not isinstance(evidence, list):
+            problems.append(f"{label}: evidence must be a list")
+            evidence = []
+        if not evidence:
+            problems.append(f"{label}: no evidence path")
+        clean_evidence = []
+        for target in evidence:
+            if not isinstance(target, str) or not target:
+                problems.append(f"{label}: evidence path must be a non-empty string")
+                continue
+            if Path(target).is_absolute() or PureWindowsPath(target).is_absolute():
+                problems.append(f"{label}: evidence path must be relative: {target}")
+                continue
+            clean_evidence.append(target)
+            if not _alive(_resolve(out_dir, target)):
+                problems.append(f"{label}: evidence missing or empty: {target}")
+        figure = issue.get("figure")
+        if figure is not None:
+            if not isinstance(figure, str) or Path(figure).is_absolute() \
+                    or PureWindowsPath(figure).is_absolute():
+                problems.append(f"{label}: figure path must be relative")
+                figure = None
+            else:
+                try:
+                    _resolve(out_dir, figure).resolve().relative_to(out_dir.resolve())
+                except ValueError:
+                    problems.append(f"{label}: figure path escapes OUT: {figure}")
+                    figure = None
+        frame_based = any(target.replace("\\", "/").startswith("evidence/")
+                          for target in clean_evidence)
+        if frame_based and issue.get("severity") in ("P0", "P1"):
+            if not figure or not _alive(_resolve(out_dir, figure)):
+                problems.append(f"{label}: {issue.get('severity')} with frame evidence needs a figure")
+        clean.append({**issue, "problem": problem, "t": moment,
+                      "evidence": clean_evidence, "figure": figure})
+    order = {level: n for n, level in enumerate(SEVERITIES)}
+    clean.sort(key=lambda i: (order.get(i.get("severity"), 9), i.get("t") or 0))
+    return clean, problems
+
+
+def _where(issue: dict) -> str:
+    parts = [fmt_label(issue["t"]) if issue.get("t") is not None else None,
+             issue.get("where"), issue.get("layer")]
+    return " · ".join(str(part) for part in parts if part)
+
+
+def _cell(text) -> str:
+    return str(text or "").replace("|", "\\|").replace("\n", " ")
+
+
+def render_issues(issues: list[dict]) -> str:
+    """The report's problem list: P0/P1 one block each with their figure,
+    P2 as a compact table. Paths are relative to analysis/."""
+    lines: list[str] = []
+    for level in ("P0", "P1"):
+        group = [issue for issue in issues if issue.get("severity") == level]
+        if not group:
+            continue
+        lines += [f"**{LEVEL_TITLES[level]}**", ""]
+        for issue in group:
+            lines += [f"### {issue.get('id') or level} · {_where(issue)}", "",
+                      f"**问题**：{issue['problem']}", ""]
+            if issue.get("why"):
+                lines += [f"**为什么重要**：{issue['why']}", ""]
+            if issue.get("fix"):
+                lines += [f"**改法**：{issue['fix']}", ""]
+            if issue.get("figure"):
+                lines += [f"![{_cell(issue['problem'])[:40]}](../{issue['figure']})", ""]
+            lines += ["证据：" + "、".join(f"`{target}`" for target in issue["evidence"]), ""]
+    minor = [issue for issue in issues if issue.get("severity") == "P2"]
+    if minor:
+        lines += [f"**{LEVEL_TITLES['P2']}**", "",
+                  "| # | 位置 | 问题 | 改法 | 证据 |", "| --- | --- | --- | --- | --- |"]
+        for number, issue in enumerate(minor, 1):
+            lines.append(f"| {number} | {_cell(_where(issue))} | {_cell(issue['problem'])} | "
+                         f"{_cell(issue.get('fix'))} | "
+                         f"{_cell('、'.join(issue['evidence']))} |")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def check_out(out_dir: Path) -> dict:
     """Verify a finished OUT: every manifest record healthy, every evidence
-    link in analysis/*.md resolving to a non-empty file."""
+    link in analysis/*.md resolving to a non-empty file, the issue list sound."""
     problems: list[str] = []
-    checked = {"manifest_scripts": 0, "links": 0}
-    manifest_path = Path(out_dir) / "manifest.json"
+    checked = {"manifest_scripts": 0, "links": 0, "issues": 0}
+    out_dir = Path(out_dir)
+    manifest_path = out_dir / "manifest.json"
     if not manifest_path.exists():
         problems.append("manifest.json missing")
     else:
@@ -360,8 +541,12 @@ def check_out(out_dir: Path) -> dict:
                 continue
             checked["links"] += 1
             path = (doc.parent / target).resolve()
-            if not path.exists() or path.stat().st_size == 0:
+            if not _alive(path):
                 problems.append(f"{doc.name}: broken link {target}")
+    if (out_dir / "data" / "issues.json").exists():
+        issues, issue_problems = load_issues(out_dir)
+        checked["issues"] = len(issues)
+        problems.extend(issue_problems)
     return {"ok": not problems, "problems": problems, "checked": checked}
 
 
@@ -369,22 +554,33 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--api", action="store_true",
                         help="Print the one-page API card for model-written scripts")
-    parser.add_argument("command", nargs="?", choices=("check",),
-                        help="check: verify a finished OUT directory")
-    parser.add_argument("out_dir", nargs="?", help="OUT directory for `check`")
+    parser.add_argument("command", nargs="?", choices=("check", "issues"),
+                        help="check: verify a finished OUT directory; "
+                             "issues: validate data/issues.json and print the "
+                             "problem list as markdown")
+    parser.add_argument("out_dir", nargs="?", help="OUT directory for check / issues")
     args = parser.parse_args(argv)
 
     if args.api:
         print(API_CARD)
         return 0
-    if args.command == "check":
+    if args.command in ("check", "issues"):
         if not args.out_dir:
-            parser.error("check needs <OUT>")
+            parser.error(f"{args.command} needs <OUT>")
         out_dir = Path(args.out_dir).expanduser().resolve()
         if not out_dir.is_dir():
             print(json.dumps({"ok": False, "problems": [f"not a directory: {out_dir}"]},
                              ensure_ascii=False))
             return 1
+        if args.command == "issues":
+            issues, problems = load_issues(out_dir)
+            if problems:
+                # validation goes to stderr, the markdown to stdout
+                print(json.dumps({"ok": False, "problems": problems},
+                                 ensure_ascii=False), file=sys.stderr)
+                return 1
+            print(render_issues(issues), end="")
+            return 0
         result = check_out(out_dir)
         print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0 if result["ok"] else 1

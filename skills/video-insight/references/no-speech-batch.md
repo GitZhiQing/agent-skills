@@ -16,7 +16,7 @@ pipeline 自动完成：b1 粗筛（0.5fps overview 拼版）→ b2 时间轴（
 | b0 告知门 | 模型（事后告知） | 见下 |
 | b1 目检纠偏 | 模型（事后抽查） | 见下 |
 | b4 成稿 | frames：模型逐屏读帧图写成 transcript.screen.json，SRT 交给 `screen_srt.py` 渲染；ocr：pipeline 已组装 | transcript.screen.srt/.json |
-| b5 分析 | 模型，读 transcript.screen.* 按 `SKILL.md` §3 | analysis/01、02 |
+| b5 分析 | 模型，读 transcript.screen.* 与 data/timeline.md 按 `SKILL.md` §3；成稿后单步重跑 `timeline.py --output-dir <OUT>` 刷新时间轴 | analysis/01-画面文案稿.md（台账）、analysis/REPORT.md |
 
 **b0 告知门（告知即走，矛盾才停）**：看到 `branch: no_speech` 后向用户告知「检测为无口播视频（证据：<reason>），文案在画面上，已改用画面文案提取，成本预估 60–150 万 token」后**继续，不等许可**（客观判定无替代路径——文案只能来自画面，问许可是过度门禁；manifest `declaration` 块的 `no_speech_switch` 已由 pipeline 记录，无人值守同样告知内容写入报告头部）。**矛盾证据才是硬停点**：粗筛显示说话头/采访嫌疑、或 `suspect_no_speech: true` → 停下呈报矛盾证据，等用户定夺（检查音频质量 / 换转写配置 / 仍走画面分支）。
 **b1 事后目检纠偏**：读 evidence/overview/ 拼版确认文字卡形态、文案区域（居中/底部/多区）、估屏数——若显示画面其实是说话头/采访（ASR 可能漏检），**不硬切**，按矛盾证据停下呈报等用户定夺。pipeline 直通意味着异常场景下 b2/b3 的采集成本已花掉，但远低于省下的模型编排轮次，属可接受代价。
@@ -36,6 +36,6 @@ pipeline 自动完成：b1 粗筛（0.5fps overview 拼版）→ b2 时间轴（
 - `--jobs N` 可选并发（默认 1 串行，对 ASR 配额友好；转写是轮询等待型，并发能显著缩墙钟时间）；
 - 收尾输出**批报告**（stdout 一份 + 落盘 `<批根>/batch-report.json`）：每条的 branch / stats / ready / ai_next 一屏总览——不要逐条重读各 OUT 的 manifest 汇总。
 
-**③ 分析逐条、横向可选**：逐视频按 `SKILL.md` §3 / 本文件 §1 / `SKILL.md` §4 分析，各 OUT 独立产出 01/02（03-05）。用户要「对比 / 找共同点 / 差异 / 哪条更好」时，追加跨视频对比文档（结构骨架差异、话术模板复用、钩子与节奏对比、数据一屏矩阵），**落 `<批根>/`（如 `<批根>/06-跨视频对比.md`），不塞进单视频 OUT**——批级产物与单视频产物分层。
+**③ 分析逐条、横向可选**：逐视频按 `SKILL.md` §3 / 本文件 §1 / `SKILL.md` §4 分析，各 OUT 独立产出 analysis/REPORT.md（目标为对比时每条出精简版）。用户要「对比 / 找共同点 / 差异 / 哪条更好」时，追加跨视频对比文档（结构骨架差异、话术模板复用、钩子与节奏对比、数据一屏矩阵），**落 `<批根>/COMPARE.md`，不塞进单视频 OUT**——批级产物与单视频产物分层。
 
 **④ 交付两层**：批任务默认两层交付——批级总览（各条一句话结论 + 关键数据矩阵 + 分报告索引）+ 各视频自己的 analysis/。对话内摘要交付时同样先给总览再按需展开单条。

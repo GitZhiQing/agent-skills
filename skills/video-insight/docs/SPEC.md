@@ -1,16 +1,17 @@
 # video-insight · 设计规格
 
 > 本文是 video-insight 技能的当前设计规格：定位、档位、流程、结构、决策理由、输出契约与验证方式。
-> 行为约束见 `references/evidence-discipline.md`，画面方法见 `references/visual-analysis.md`，报告骨架见 `references/output-template.md`，无口播与批量分支见 `references/no-speech-batch.md`；对外接口以 `SKILL.md` 为准。
+> 行为约束见 `references/evidence-discipline.md`，画面方法见 `references/visual-analysis.md`，分析形态与问题清单见 `references/analysis-lenses.md`，自适应报告与配图见 `references/deliverable.md`，无口播与批量分支见 `references/no-speech-batch.md`；对外接口以 `SKILL.md` 为准。
 
-| 文档版本 | v1.0 | 日期 | 2026-11-30 | 实现版本 | video-insight v0.10.0 |
+| 文档版本 | v1.1 | 日期 | 2026-11-30 | 实现版本 | video-insight v0.11.0 |
 | --- | --- | --- | --- | --- | --- |
 
 ## 1. 定位与边界
 
 | 项 | 内容 |
 | --- | --- |
-| 做什么 | 把一条视频变成结构化洞察：内容结构、话术拆解、画面版式、节奏、音画对齐、问题清单 |
+| 做什么 | 把一条视频变成结构化洞察：按用户目标组合内容结构、话术拆解、画面版式、节奏、音画对齐与问题清单；理解型请求可走对话内速览 |
+| 交付 | 唯一阅读入口 `analysis/REPORT.md`（Markdown，按目标选模块并配证据图）；`analysis/01-*` 与 `notes.md` 是台账；批量对比落 `<批根>/COMPARE.md` |
 | 转写 | 内置火山引擎 Seed ASR 托管 API 客户端（`asr_volc.py`，纯标准库直连），配合领域热词预设；也可复用已有转写稿 |
 | 不做什么 | 生成素材、剪辑、下载（仅 B站 经 `fetch.py`，其余平台人工）、独立于分析的转写/字幕服务、内置 ASR 模型（只内置托管 API 薄客户端） |
 
@@ -29,10 +30,12 @@
 | | L1 · 文案档 | L2 · 画面档 |
 | --- | --- | --- |
 | 输入 | 视频 / 音频 / 已有转写稿 | L1 全部 + 视频文件本身 |
-| 手段 | 转写 → 校对 → 分段 → 结构分析 | L1 + 抽帧 / 帧差 / 定帧 / 放大 / 音频检测 / 取色 |
-| 产出 | 01-转写校对、02-内容分析 | 追加 03-画面分析、04-音画对齐、05-问题与优化清单 |
+| 手段 | 转写 → 校对 → 时间轴 → 结构分析；有音轨时采停顿与响度，`--overview` 可出 0.5fps 拼版 | L1 + 抽帧 / 帧差 / 定帧 / 放大 / 音频检测 / 取色 |
+| 产出 | `analysis/REPORT.md`（按目标选模块，不含依赖帧证据的模块） | `analysis/REPORT.md` + 画面、音画与问题模块，结论逐条配证据图 |
 | 适用 | 拆解选题 / 话术 / 结构；快速了解视频讲什么 | 判断"画面有没有接住口播"、排版缺陷、节奏拖沓、标注时机 |
 | 成本（实测） | 40–130 万 token、6–10 分钟 | 330–480 万 token、约 30–40 分钟（实测 27–37；约为 L1 的 3–8 倍） |
+
+**速览**不是第三档：理解型请求（「讲了什么」「总结一下」「值不值得看」）告知后直接执行 L1 采集，在对话内回答，不落 REPORT.md；速览耗时仍为预估。
 
 **无口播形态**（纯 BGM 无人声、文案烧录画面，或无音轨）：画面是文案唯一来源，两档都必须先走 §3.1 画面文案提取。L1 = 提取 + 内容分析（成本预估 60–150 万 token，待实测回填）；L2 照常叠加，音画对齐变为「BGM 结构 × 文案屏切换」。
 
@@ -47,29 +50,32 @@
         ↓
 doctor 自检：ffmpeg · ffprobe · python · ASR Key · 磁盘 · 滤镜 · OCR 回退
         ↓
-开工确认门（交互模式单轮：环境事实 + 理解 + 形态 + 档位推荐；无人值守 → declaration）
+理解型请求 → 告知速览 → L1 采集 → 对话内回答（不进确认门、不落 REPORT.md）
+其他交互请求 → 单轮确认门（环境 + 目标与具体问题 + 交付形态 + 档位推荐）
+无人值守 → declaration
         ↓
 ════ pipeline.py 一键采集（幂等可重跑）════
-fetch（仅 B站链接）→ probe → transcribe ── ok ──→ L1 材料就绪（stats 已算）
-        │                                    ↑
-        └─ no_speech（无音轨/ASR 零文本）       │
-            ↓                                  │
+fetch（仅 B站链接，附平台元数据）→ probe → transcribe ── ok ──→ L1 材料就绪
+        │                                    ↑                         ↓
+        └─ no_speech（无音轨/ASR 零文本）       │                  audio_probe（有音轨）
+            ↓                                  │                  timeline（总是重算）
         无口播分支直通：粗筛拼版(0.5fps) → 帧差 → screen_segments │
             → frames：每屏一帧抓取（待模型读图成稿）        │
             → ocr：screen_ocr + 组装器自动成稿 transcript.screen.* │
         （manifest 记 declaration.no_speech_switch）          │
         ────────────────────────────────────────────────────┘
-        ↓ （--tier L2 追加：基础证据 extract_frames / detect_changes / audio_probe）
+        ↓ （--tier L2 追加：extract_frames / detect_changes，并确保 audio_probe）
 ════ 以下是模型工作 ════
-L1：术语校对 → 语义分段 → 口播数据(stats 引用) → 逻辑骨架 → 主张核查
-    → 01-转写校对.md / 02-内容分析.md（无口播：b1 事后目检纠偏 → b4 读图成稿）
-L2：【拼版检查点·交互模式】→ 定帧回查 / 局部放大 / 取色（模型定点单步调用）
-    → 逐段「文案 × 画面」对照 → 版式解剖 → 音画对齐 → 分级问题清单
+术语校对 → 形态判定 → 按用户目标选模块 → 写 analysis/REPORT.md
+L1：时间轴 + 内容 / 话术 / 主张 / 文案层问题
+L2：【拼版检查点·交互模式】→ 脚本化定点取证 → 画面 / 音画 / 问题模块
         ↓
-产出 + manifest + 证据索引 + 交付后回路（升级 L2 / 存疑核查 / 质疑走 R4）
+issues.json → evidence.py issues 渲染 → evidence.py check 校验
+        ↓
+对话内交付（先答问题、≤5 条发现、报告链接、下一步）+ 经验写回
 ```
 
-pipeline 收尾输出一份 JSON 报告（branch / steps / ready / stats / ai_next / notes），模型按 `ai_next` 指路进入分析段；`manifest.json` 仍是权威状态账本（pipeline 的每步子脚本各自记账）。**多视频**：同一命令给多个输入（或 `--batch` 清单文件）即批语义——每条走一遍上图（独立 `<批根>/<slug>/` 归档），失败隔离，收尾多一层批报告（references/no-speech-batch.md §2）。
+pipeline 收尾输出一份 JSON 报告（branch / steps / ready / stats / digest / platform_meta / ai_next / notes），模型按 `ai_next` 指路进入分析段；`manifest.json` 仍是权威状态账本。**多视频**：同一命令给多个输入（或 `--batch` 清单文件）即批语义——每条走一遍上图（独立 `<批根>/<slug>/` 归档），各出 REPORT.md，失败隔离，批级对比落 `<批根>/COMPARE.md`（references/no-speech-batch.md §2）。
 
 ### 3.1 无口播分支（画面文案提取）
 
@@ -97,11 +103,12 @@ video-insight/
 ├─ memory/                  经验层：INDEX.md 检索入口 + lessons/NNN-slug.json（git 追踪，跨机共享）；scripts/ 放条目自带的动作脚本
 ├─ scripts/
 │   ├─ _common.py           子进程封装、JSON 读写、manifest 记账、env/.env 配置读取
-│   ├─ pipeline.py          一键采集编排（单条 / 批量）：fetch→probe→transcribe→无口播分支→L2 基础证据，幂等，含 ocr 路径成稿组装器与批报告
-│   ├─ evidence.py          取证 API：可 import 的 Evidence 会话 + --api 卡片 + check 校验，供模型现写的取证脚本组合
+│   ├─ pipeline.py          一键采集编排（单条 / 批量）：fetch→probe→transcribe→无口播分支→L1 audio/timeline→L2 基础证据，幂等，含 ocr 路径成稿组装器与批报告
+│   ├─ timeline.py          转写/屏幕文案 × 网格事件 × 静止期 × 停顿 × 响度峰值 → data/timeline.json 与 timeline.md
+│   ├─ evidence.py          取证 API：可 import 的 Evidence 会话 + issues 渲染 + check 校验，供模型现写的取证脚本组合
 │   ├─ doctor.py            环境自检 → 一个 JSON 判决
 │   ├─ asr_volc.py          火山 Seed ASR 托管 API 薄客户端（纯标准库 submit + query 轮询）
-│   ├─ fetch.py             链接下载（B站）+ 未支持平台快速失败
+│   ├─ fetch.py             链接下载（B站）+ 平台元数据 + 未支持平台快速失败
 │   ├─ probe.py             ffprobe → meta.json
 │   ├─ extract_frames.py    抽帧拼版 + 字幕网格（时间标烧入格子，按读图上限出图），每格精确时间戳入 JSON
 │   ├─ detect_changes.py    帧差量化（整帧 events / stills + 网格 grid 事件）→ changes.json
@@ -109,13 +116,13 @@ video-insight/
 │   ├─ screen_ocr.py        画面文案 OCR 回退（官方托管 API / 本地 paddleocr）
 │   ├─ screen_srt.py        transcript.screen.json → SRT 机械渲染（与 OCR 组装稿同 schema）
 │   ├─ grab_frames.py       按时间点定帧 + 局部放大 + --range 扫窗 + --around 胶片条
-│   ├─ audio_probe.py       停顿 / 响度 / 噪声底 + 频谱图
+│   ├─ audio_probe.py       停顿 / 响度 / 噪声底 + 逐秒响度轮廓与峰值 + 频谱图
 │   ├─ palette.py           区域直方图取主色 + 亮度代理
 │   └─ transcribe.py        调用内置 ASR 客户端 + 注入热词预设 + 清理临时文件
-├─ references/              无口播与批量 / 输出模板 / 证据纪律 / 画面分析手册（按需加载）
+├─ references/              无口播与批量 / 分析镜头 / 自适应交付 / 证据纪律 / 画面分析手册（按需加载）
 ├─ .claude-plugin/
 │   └─ plugin.json          Claude Code plugin 元数据
-└─ tests/                   214 条单测（解析函数与各脚本单元 / 合成视频全管线 / 无口播文字卡 / pipeline 幂等/组装器/批量/锚点并入 / Evidence API / 分段模式 / SRT 渲染；fixtures/ 含微动画分段 fixture）
+└─ tests/                   246 条单测（解析函数与各脚本单元 / 合成视频全管线 / 无口播文字卡 / pipeline 幂等/组装器/批量/锚点并入 / 时间轴 / 音频轮廓 / 平台元数据 / L1→L2 / Evidence API 与 issues / 分段模式 / SRT 渲染；fixtures/ 含微动画分段 fixture）
 ```
 
 ## 5. 关键设计决策
@@ -127,7 +134,7 @@ video-insight/
 5. **中间结果一律 JSON，不解析 ffmpeg 日志**：数字精确、可重复、可 diff、不烧上下文。
 6. **抽帧即写时间戳**：每张拼版与字幕轨的每一格在 JSON 里记录精确秒数（取自 ffmpeg showinfo），从源头消灭"这张图是第几秒"的歧义。
 7. **证据分档**：实测 / 约 / 推断三档，报告强制标注（`references/evidence-discipline.md`）。
-8. **报告骨架固定**：结论速览 → 方法与口径 → 正文 → 分级问题清单 → 优化动作清单 → 证据索引（`references/output-template.md`）。
+8. **报告按目标自适应，不再固定五文件**：`analysis/REPORT.md` 是唯一阅读入口，目标（看懂 / 学用 / 诊断 / 质检 / 对比）决定模块，形态决定分析词汇，档位决定画面证据；01 校对稿与 notes 只作台账。配图由 `Evidence.figure()` 生成，全文 ≤12 张，P0/P1 逐条配图。理解型请求走对话内速览，不落报告（`references/deliverable.md`）。
 9. **环境自检独立成脚本**：`doctor.py` 一次输出 JSON 判决，SKILL.md 只需一句"先跑 doctor，缺失项按提示补"。
 10. **路径跨平台**：产物统一进 `<workdir>/video-insight/<slug>/`，可用 `--output-dir` 覆盖；不假设 `/tmp`。
 11. **链接支持矩阵以实测为准**：B站（yt-dlp）为唯一支持平台；抖音 / 小红书 / 快手 / 视频号不支持，`fetch.py` 拒绝时返回原因与手动下载指引。恢复某平台的条件：可靠官方文档 + 真实链接实测通过。
@@ -138,8 +145,8 @@ video-insight/
 16. **交互模式分级判定**：「无用户可问」有操作定义——人类会话消息且未明说免问 → 交互模式必问；子代理 / 批处理 / 明确免问 → 无人值守声明式执行；判定不明按交互处理。交互会话**禁止以「用户无法实时回答」为由跳过提问**。范式对齐 deep-research 的强制确认门（确认 / 调整两回应，无默认执行路径）；差异点：video-insight 保留无人值守声明路径（常被 agent 链式调用，完全阻塞会断该用法），deep-research 选择阻塞。
 17. **doctor 前置并入确认门**：确认门从「先于一切命令」改为「doctor 之后、分析命令之前」——环境事实（Key 有无、ffmpeg 可用）进确认门，选项自带可行性标注；缺 Key 时引导配置（粘贴 → 写 .env → 复检）成为标准动作。
 18. **b0 无口播门改为「告知即走，矛盾才停」**：客观证据（无音轨 / ASR 零文本）无替代路径（文案只能来自画面），问许可是过度门禁——告知 + declaration 记录后继续；矛盾证据（粗筛显示说话头嫌疑 / `suspect_no_speech`）才硬停等用户定夺。
-19. **L2 拼版检查点**：L2 全程 30–40 分钟，跑偏要等交付才发现；在定帧 / 放大 / 取色等重投入步骤前设一次检查点（拼版 + 事件表摘要 + 精读节点清单），确认方向再继续。用户可显式跳过（manifest 记 `skipped_checkpoint`），无人值守自动跳过并声明；只此一处，不演化成多轮汇报。范式对应 deep-research 高档的「大纲确认 → 分节汇报」。
-20. **机械采集段整体下沉为 pipeline.py**：`pipeline.py` 以 subprocess 复用全部既有脚本（不重复实现采集逻辑），按 manifest 状态幂等推进，自动消费 `no_speech` 分支信号直通无口播链（ocr 路径连 b4 成稿也由内置组装器完成），收尾输出 branch/stats/ai_next/notes 报告。**边界**：HITL 门（确认门 / 告知门 / 检查点）、读图成稿（frames 路径 b4）、L1/L2 内容分析、定帧时刻与取色区域等视觉决策仍归模型；pipeline 属分析命令，确认门前禁止调用。**代价权衡**：b1 目检安排在采集后抽查（而非切换前目测）——异常场景（ASR 漏检的说话头）下 b2/b3 采集成本白花，但远低于常态下省掉的模型编排轮次，且矛盾证据仍硬停。
+19. **L2 拼版检查点**：L2 全程 30–40 分钟，跑偏要等交付才发现；在定帧 / 放大 / 取色等重投入步骤前设一次检查点，呈报 overview + digest + 准备运行的取证脚本与预计产出，确认方向再继续。用户可显式跳过（manifest 记 `skipped_checkpoint`），无人值守自动跳过并声明；只此一处，不演化成多轮汇报。范式对应 deep-research 高档的「大纲确认 → 分节汇报」。
+20. **机械采集段整体下沉为 pipeline.py**：`pipeline.py` 以 subprocess 复用全部既有脚本（不重复实现采集逻辑），按 manifest 状态幂等推进，自动消费 `no_speech` 分支信号直通无口播链（ocr 路径连 b4 成稿也由内置组装器完成），L1 有音轨时采 audio_probe，采集末尾总是重算 timeline，收尾输出 branch/stats/digest/platform_meta/ai_next/notes 报告。**边界**：HITL 门（确认门 / 告知门 / 检查点）、读图成稿（frames 路径 b4）、形态判定、目标与模块选择、报告写作、定帧时刻与取色区域等视觉决策仍归模型；pipeline 属分析命令，确认门前禁止调用（速览例外）。**代价权衡**：b1 目检安排在采集后抽查（而非切换前目测）——异常场景（ASR 漏检的说话头）下 b2/b3 采集成本白花，但远低于常态下省掉的模型编排轮次，且矛盾证据仍硬停。
 21. **批量化：一条命令覆盖多视频**：pipeline 支持多输入（位置参数或 `--batch` 清单文件，本地文件 / B站链接 / 转写稿混排）：每条独立归档 `<批根>/<slug>/`（批内同名 slug 加 `-2` 后缀），**失败隔离**（单条失败不阻塞其余，批报告列明，重跑同命令幂等只补失败条目），收尾输出批级汇总报告（每条 branch/stats/ready 一屏总览）并落盘 `batch-report.json`。**批级确认门语义**：批内同档一次确认（成本 = 单条 × N），不逐条问——预算决策在批级做一次即可，逐条确认是假勤奋；拆档/领域混杂用「分次跑子集」表达而非 per-item 参数（CLI 保持简单，幂等保证分次跑不重复采集）。**并发取舍**：`--jobs N` 可选、默认 1 串行——转写是轮询等待型，并发显著缩墙钟时间，但默认值对 ASR 配额友好；并发为纯 subprocess 无共享状态（manifest 各自独立），线程池即可。**产物分层**：跨视频对比文档落批根（批级），不塞单视频 OUT——单视频产物可整体复用/拷走，批级汇总按批丢弃。
 22. **函数 = 能力，不是策略**：脚本层只做机械采集与数据变换，把「能做什么」以正交、可组合的开关暴露；「何时用、用哪个」归模型。专项启发式（魔法阈值自动降级、按背景形态的专用检测分支）一律不进代码——那是对单次经验的过拟合，换一类输入就是误伤源。`screen_segments --mode {auto,event,uniform}`（默认 auto）把 uniform 作为正面入口，而不是簇数超限时的降级副作用；event 模式锚点超限 exit 2 报计数（拒绝静默降级也不静默截断）；summary 补统计事实字段（n_events / n_stills / mean_screen_s / max_screen_s / longest_still_s）只报数不判定；`grab_frames --range T1:T2 --step S` 等步扫窗（--at 的自动展开）；pipeline `--include-event-anchors`（默认关）把 events_in_segment 事件锚点按 max_screens 预算并入 grab 列表、计数进 stats。
 23. **记忆层：经验靠闭环流动，不靠文档堆叠**：判断类经验（症状→含义→动作）不硬编码也不堆 SKILL.md——写进 `memory/lessons/NNN-slug.json`（单条一个文件，便于 grep 与 git diff），`memory/INDEX.md` 一行一条做检索入口；随技能仓库 git 追踪跨机共享，含本机路径的条目标 `scope: machine`。写回三钩子：修复失败步骤之后、统计与目检矛盾靠手工补齐之后、收尾三问（环境坑 / 数据形态新知 / 流程摩擦）。检索三入口：doctor 后并入确认门环境事实句；任一步骤失败先 grep trigger 再诊断（硬顺序）；数据形态异常按形态关键词检索。反规范：单视频内容结论、未验证猜测、用户隐私不写回。毕业机制：`used ≥ 3` 或 action 多次验证稳定 → env_quirk 修代码 / data_pattern 收敛成纪律进证据纪律一行 / workflow 并进 SKILL.md 对应步骤，条目标 graduated 并指向去处——记忆有出有进，文档层只增原则不增案例。
@@ -153,6 +160,11 @@ video-insight/
 31. **定点取证改为模型现写脚本（v0.10.0）**：借鉴 CodeAct / Code Mode 一类做法——交互单元从"一次工具调用"变成"一个程序"。pipeline 是预写好的那半个程序；`scripts/evidence.py` 补上另半个：可 import 的 `Evidence` 会话（grid_events / sheet / filmstrip / keyframe / crop / palette / figure / digest），模型针对眼前这条视频写一个脚本放 `$OUT/scripts/`，一次跑完全部定点取证，stdout 只有一份 digest。**动机**：逐帧"抓一帧、读一帧"至少两轮调用，且图留在上下文里每轮重发；实测一个 20 行脚本一次运行完成约 50 次 ffmpeg 调用（11 秒）。**边界**（与决策 22 一致）：脚本只采集不下结论；长采集仍走 pipeline；单步命令只用于修故障；不依赖任何宿主特性（纯标准库 + Bash），宿主自带 Code Mode 时只是多包一层。产物统一记入 manifest 的 `evidence` 条目（同路径只记一次，重跑幂等）；`figure()` 返回相对路径的 markdown 行并由 digest 汇总，杜绝手拼路径（L-005 的根因）。配套 `evidence.py check <OUT>` 把 R2"归档即校验"中证据链接可达这一半机械化。
 32. **拼版检查点的呈报对象升级为脚本**：用户确认的是"准备运行的取证脚本和预计产出"，比节点清单更具体、更好估预算；脚本留在 `$OUT/scripts/`，报告"方法与口径"可引用，取证过程可重放。
 33. **经验条目可带脚本**：`memory/lessons/*.json` 增加可选 `script` 字段，指向 `memory/scripts/` 下已固化的动作。判断类经验仍是散文，但动作一旦稳定成一条命令就写成脚本，检索命中后直接运行——与毕业机制同向（用满即毕业进工具层），中间多一级"可重放的教训"。首个例子 `dense_events_backfill.py` 固化 L-001 / L-002 的动作。
+34. **时间轴作为统一分析入口（v0.11.0）**：`timeline.py` 是纯 JSON 变换，把转写句或屏幕文案与网格事件、静止期、停顿、响度峰值对齐为一张表；句间事件归前一句，首段前与句间空隙的静止期/停顿也保留，避免数据从表中消失。平均语速按总字数 / 总有声行时长加权。pipeline 每次重算时间轴，保证 L1→L2 升级或迟到的屏幕文案立即反映；模型不再手工 join 多份 JSON。
+35. **L1 补轻量音频与可选拼版（v0.11.0）**：有音轨时默认采停顿、整体响度、逐秒轮廓与峰值（峰值保留桶内实际出现时刻），让"节奏"有数据支撑；`--overview` 以 0.5fps 提供低成本的画面直觉。L2 升级时若已有 0.5fps 拼版，会按 1fps 与字幕条契约重出，避免误用低规格证据。
+36. **平台元数据服务报告与转写（v0.11.0）**：B站下载后用 `yt-dlp -J` 保存标题、简介、标签、章节等精选字段到 `meta.platform.json`；标题与标签机械并入 ASR 热词。元数据失败或 `--no-meta` 时清除旧文件，不使用陈旧值，也不影响下载；报告只在有事实时引用。批报告透传每条 `platform_meta`。
+37. **问题清单结构化并机械校验（v0.11.0）**：`Evidence.issue()` 把问题写入 `data/issues.json`，同 severity / 时间 / 位置 / 问题重跑时更新原条目；`evidence.py issues` 渲染 Markdown，`check` 校验每条问题有证据、带帧证据的 P0/P1 有配图，并检查报告链接、相对路径与 manifest。畸形 schema 返回结构化错误，不 traceback。问题仍由模型判断，脚本只负责结构与可达性。
+38. **六种形态与洞察三层（v0.11.0）**：分析前先判口播营销 / 知识讲解 / 访谈对话 / 叙事记录 / 演示教程 / 文字卡，再用对应骨架词汇与问题清单；每个发现拆成观察（有证据）、解读（标推断）、建议（可执行），避免只填时间标签或给空泛评价。
 
 ## 6. 输出契约
 
@@ -160,37 +172,40 @@ video-insight/
 <workdir>/video-insight/<slug>/
 ├─ manifest.json                   每个脚本的 status + 产物清单（含 declaration 块）
 ├─ meta.json                       时长 / 分辨率 / 帧率 / 码率 / 音轨
+├─ meta.platform.json              B站链接：标题 / 简介 / 标签 / 章节等精选元数据
 ├─ video.mp4                       链接输入时 fetch.py 的产物
 ├─ transcript.srt | .txt | .json   转写三件套
 ├─ transcript.screen.srt | .json   无口播分支：画面文案稿（模型逐屏成稿）
-├─ scripts/                       模型现写的取证脚本（每轮一个；报告"方法与口径"可引用、可重放）
+├─ scripts/                        模型现写的取证脚本（每轮一个；可重放）
 ├─ data/
-│   ├─ changes.json                画面变化时刻表 + 静止期
+│   ├─ timeline.json               完整对齐表：文本行 × 画面 / 静止 / 停顿 / 响度
+│   ├─ timeline.md                 同一张表的可读版（长转写合并到约 100 行）
+│   ├─ issues.json                 结构化问题清单（severity / evidence / figure）
+│   ├─ changes.json                画面变化时刻表 + 静止期 + 网格事件
 │   ├─ screen_segments.json        无口播分支：逐屏文案区间 + 建议定帧时刻
 │   ├─ screen_ocr.json             无口播分支 OCR 回退：逐屏文本 + 置信度
-│   ├─ audio.json                  停顿 / 响度 / 噪声底 + 频谱图路径
+│   ├─ audio.json                   停顿 / 响度 / 噪声底 / 逐秒轮廓 / 峰值 / 频谱图
 │   ├─ palette.json                区域主色 + 亮度代理
 │   ├─ frames_overview.json        拼版每格的精确时间戳
 │   ├─ frames_subtitle_strip.json  字幕轨每格时间戳
-│   ├─ grabs.json                  定帧 / 放大 / 胶片条记录（同一视频累加，重抓同文件则替换）
+│   ├─ grabs.json                  定帧 / 放大 / 胶片条记录（同一视频累加）
 │   ├─ palettes.json               Evidence.palette() 的累加结果
 │   └─ layout.json                 版式分区测量（模型目测写入）
 ├─ analysis/
-│   ├─ 01-转写校对.md | 01-画面文案稿.md  （二选一，按有无口播）
-│   ├─ notes.md                   逐轮观察笔记（实测/约/推断），下一轮读它不重读图
-│   ├─ 02-内容分析.md               L1 终点
-│   ├─ 03-画面分析.md               L2
-│   ├─ 04-音画对齐.md               L2
-│   └─ 05-问题与优化清单.md          L2
+│   ├─ REPORT.md                  唯一阅读入口，按目标选模块并配图
+│   ├─ 01-转写校对.md | 01-画面文案稿.md  （二选一，台账）
+│   └─ notes.md                    逐轮观察笔记（实测/约/推断）
 └─ evidence/
     ├─ overview/       拼版总览（每格带时间标）
     ├─ subtitle-strip/ 字幕网格（每格带时间标）
     ├─ keyframes/      定帧
     ├─ crops/          局部放大
-    ├─ figures/        报告配图副本（长边 ≤1600；原图留在原处作证据）
+    ├─ figures/        报告配图副本（长边 ≤1600）
     ├─ filmstrip/      胶片条（--around T，每格带绝对时间）
-    ├─ ocr_frames/     无口播分支 OCR 用帧（每屏一张，screen_ocr.json 引用）
+    ├─ ocr_frames/     无口播分支 OCR 用帧
     └─ audio/          频谱图
+
+<批根>/COMPARE.md                  跨视频对比（仅批量任务，不塞单视频 OUT）
 ```
 
 ## 7. 触发设计
@@ -199,7 +214,7 @@ video-insight/
 
 - **做什么**：两档模式各自的能力；
 - **什么时候用**：分析 / 拆解 / 拉片 / 画面 / 音画 / 节奏 / 字幕等意图，包括"只问一条视频讲了什么"这类未明说"分析"的请求；
-- **边界**：仅需转写字幕或浅摘要（不要结构化分析）不触发；生成素材不属于本技能。
+- **边界**：仅需转写字幕文件、或对非视频材料做浅摘要时不触发；生成素材不属于本技能。视频的「讲了什么 / 总结一下」属于速览，应触发。
 
 边界写进 description 是为了与"只要转写/字幕"类需求划清触发范围。
 
@@ -207,10 +222,11 @@ video-insight/
 
 | 手段 | 内容 |
 | --- | --- |
-| 单测 | `python -m unittest discover -s tests`：214 条（解析函数与各脚本单元 + 合成视频全管线集成 + 无口播文字卡集成 + pipeline 幂等/组装器/stats/批量/事件锚点并入 + 分段三模式与统计字段 + SRT 渲染与 schema 校验 + 微动画 fixture 三断言 + 字幕条布局/滤镜链/网格事件/胶片条命令/有效放大/时间标转义/报告摘要/参数透传 + Evidence API 会话/manifest 累加/check 校验/API 卡片同步；真实托管 API 用例设 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN` 后才会执行，否则跳过） |
-| 确认门走查 | 改动 SKILL.md §0 / §2 / §4 或 references/no-speech-batch.md 后，对照测试集 D-1~D-12 逐条桌面推演新措辞（断言关键词均能在 SKILL.md 中锚定） |
-| 经验闭环走查 | 改动 SKILL.md 检索/写回措辞或 memory 结构后，对照测试集 M-1~M-6 逐条桌面推演（三个检索入口、写回三问、反规范、毕业条件） |
-| pipeline 回归 | 无口播合成文字卡（无音轨）：pipeline `--tier L1 --screen-mode frames` 一次跑通（branch=no_speech、keyframes 每屏一帧、declaration.no_speech_switch）；复跑全 skipped（幂等）；预置 transcript.srt 的 voiced 合成视频跑 `--tier L2`（基础证据齐全、audio_probe ok；无音轨时 skipped_no_audio_track）；混合批（转写稿 + 文字卡 + 失败条目）一条命令出批报告（失败隔离、batch-report.json 落盘、`--batch` 清单与 `--jobs 2` 并发） |
+| 单测 | `python -m unittest discover -s tests`：246 条（解析函数与各脚本单元 + 合成视频全管线 + 无口播文字卡 + pipeline 幂等/组装器/stats/批量/L1→L2 + 时间轴对齐 + 音频轮廓与峰值 + 平台元数据 + Evidence API/issues/check + 分段三模式 + SRT 渲染 + 字幕条/网格/胶片条/有效放大/时间标降级；真实托管 API 用例设 Key 后才执行，否则跳过） |
+| 确认门走查 | 改动 SKILL.md §0 / §2 / §3 或 references/no-speech-batch.md 后，对照测试集 T-1~T-8、D-1~D-16、R-1~R-4 逐条桌面推演（目标、速览、模块选择、对话内交付） |
+| 经验闭环走查 | 改动 SKILL.md 检索/写回措辞或 memory 结构后，对照测试集 M-1~M-7 逐条桌面推演（三个检索入口、写回三问、反规范、毕业条件、带脚本条目） |
+| pipeline 回归 | 无口播合成文字卡一次跑通并幂等；voiced 合成视频 L1 `--overview` 采 audio/timeline 后升级 L2，拼版按 1fps 重出并带字幕条；transcript-only 的 L2 明确拒绝；混合批失败隔离、batch-report.json、`--batch` 与 `--jobs 2`；timeline 每次重算 |
+| 交付回归 | 合成 OUT 写 REPORT.md 与 issues.json；`evidence.py issues` 渲染问题清单；`evidence.py check` 对正常链接返回 ok，对坏链接 / 缺证据 / P0-P1 缺图返回非零 |
 | 已知答案回归 | 2.mp4（33.3s / 720×1280 / 30fps）：帧差事件 0.37 / 1.93 / 2.97 / 4.57 / 9.87 / 12.10 / 14.80…、五处停顿、LUFS −16.0 / TP −1.4 / LRA 1.7、L1 173 字 / 5.2 字每秒；2.mp4 与 3.mp4 取色 #EE534C 家族 / #25A87D |
 | 无口播回归 | 合成 3 屏文字卡（无音轨）：transcribe 输出 `no_speech/no_audio_track` 且 exit 0；帧差恰 2 个事件（≈2.0s/4.0s）；screen_segments 切 3 屏、边界 ±0.2s；OCR（有 Token 时）三屏全识别；screen_srt 对 OCR 组装稿重渲染出等价 SRT |
 | 分段模式回归 | 微动画 fixture（78 事件/0 静止）：auto 塌缩成 1 屏且 summary 暴露 n_events=78（矛盾可见）；uniform 重分段 30 屏且每段带 events_in_segment（78 锚点无一丢失）；event 模式锚点超限时 exit 2 报计数不静默降级 |
@@ -228,6 +244,6 @@ video-insight/
 - 不做分段自动降级启发式（「簇数/事件比 ≤ 魔法阈值就自动切 uniform」之类）——场景判断硬编码会误伤真一屏长图类视频；改由统计事实可见性 + 模型决策替代
 - 不做按背景形态的专用检测分支（如「动态背景检测」）——uniform 本来就是通用兜底，缺的只是正面入口与事件锚点数据，不需要按背景形态分类讨论
 - 不入库单视频版式坐标常量（如价格条裁剪预设）——通用的「数字断言先放大复核」进证据纪律 R9，坐标本身不进任何层
-- 不把单视频内容观察机制化（福利时间轴截断、系列卡不齐等）——写进该视频的 02-内容分析.md 即终结，不进 memory 也不进文档
+- 不把单视频内容观察机制化（福利时间轴截断、系列卡不齐等）——写进该视频的 `analysis/REPORT.md` 即终结，不进 memory 也不进文档
 - SKILL.md 不累积具体故障案例——案例只进 `memory/lessons/` 与 commit message，文档层只增原则不增案例
 - 不追求"分析得更多"，追求"结论可信、可回溯、可重复"

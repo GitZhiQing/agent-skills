@@ -12,7 +12,7 @@
 | [theme-commit](skills/theme-commit/) | 先计划预览并用提问工具确认，再按主题分组提交 |
 | [zero-coding](skills/zero-coding/) | 从零启动个人项目的轻量工作流 |
 | [session-handoff](skills/session-handoff/) | 生成跨会话交接提示词 |
-| [video-insight](skills/video-insight/) | 拉片级视频内容与画面分析 |
+| [video-insight](skills/video-insight/) | 拉片级视频分析：按目标组合带证据配图的报告或对话内速览 |
 | [md2pdf](skills/md2pdf/) | Markdown 转精美 PDF |
 | [windows-disk-cleanup](skills/windows-disk-cleanup/) | Windows 磁盘/文件夹只读扫描、Agent 带证据方案与一次批准、安全删除与审计（仅用户显式调用） |
 | [find-my-xp](skills/find-my-xp/) | 成人向深度访谈探索 XP/心仪类型：标本对比+阶梯追问+强制取舍，交付多份并存原型档案+元地图，可选私密档案风 HTML |

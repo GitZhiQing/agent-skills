@@ -8,6 +8,7 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 from test_common import load_module
 
@@ -118,6 +119,42 @@ class TestHelpers(unittest.TestCase):
                                                  "no_strip": True}),
             ["v.mp4", "--output-dir", "out", "--fps", "0.5", "--strip-cols", "3",
              "--long-edge", "1600", "--no-strip"])
+
+
+    def test_platform_terms_uses_title_and_tags_with_a_limit(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            write_json(out / "meta.platform.json", {
+                "title": "AI 视频拆解", "tags": ["Agent", "视频分析"]})
+            self.assertEqual(pipeline.platform_terms(out), "AI 视频拆解, Agent, 视频分析")
+            self.assertEqual(pipeline.platform_terms(out, limit=5), "AI 视频")
+
+    def test_overview_matches_requires_the_requested_fps_and_strip(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            write_json(out / "data" / "frames_overview.json", {"sampling": "fps=0.5"})
+            self.assertFalse(pipeline.overview_matches(out, fps=1.0, strip=True))
+            write_json(out / "data" / "frames_overview.json", {"sampling": "fps=1.0"})
+            self.assertFalse(pipeline.overview_matches(out, fps=1.0, strip=True))
+            write_json(out / "data" / "frames_subtitle_strip.json", {"frames": []})
+            self.assertTrue(pipeline.overview_matches(out, fps=1.0, strip=True))
+
+    def test_audio_probe_runs_only_when_an_audio_track_exists(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            write_json(out / "meta.json", {"audio": None})
+            steps = {}
+            with mock.patch.object(pipeline, "run_step") as run_step:
+                pipeline.run_audio_probe(Path("v.mp4"), out, steps)
+            self.assertEqual(steps["audio_probe"], "skipped_no_audio_track")
+            run_step.assert_not_called()
+
+            write_json(out / "meta.json", {"audio": {"codec": "aac"}})
+            steps = {}
+            with mock.patch.object(pipeline, "run_step") as run_step:
+                pipeline.run_audio_probe(Path("v.mp4"), out, steps)
+            self.assertEqual(steps["audio_probe"], "ok")
+            run_step.assert_called_once()
 
 
 class TestAssembleScreenTranscript(unittest.TestCase):
@@ -400,6 +437,68 @@ class TestPipelineNoSpeechFrames(unittest.TestCase):
     and _find_font(),
     "ffmpeg with libx264 + drawtext + a font required",
 )
+class TestPipelineL1Upgrade(unittest.TestCase):
+    """L1 --overview collects audio/timeline; L2 rebuilds the mosaic at 1fps."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = TemporaryDirectory()
+        cls.root = Path(cls.tmp.name)
+        cls.video = cls.root / "voiced.mp4"
+        subprocess.run(
+            [
+                FFMPEG, "-loglevel", "error",
+                "-f", "lavfi", "-i", "testsrc2=duration=3:size=320x240:rate=30",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
+                "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-y", str(cls.video),
+            ],
+            capture_output=True, timeout=120,
+        )
+        cls.out = cls.root / "out"
+        cls.out.mkdir(parents=True)
+        (cls.out / "transcript.srt").write_text(
+            "1\n00:00:00,000 --> 00:00:02,000\n你好世界\n", encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_l1_overview_then_l2_rebuilds_and_refreshes_timeline(self):
+        proc = run_pipeline(str(self.video), "--tier", "L1", "--overview",
+                            "--output-dir", str(self.out))
+        self.assertEqual(proc.returncode, 0,
+                         proc.stderr.decode("utf-8", "replace")[-2000:])
+        report = json.loads(proc.stdout.decode("utf-8", "replace"))
+        self.assertEqual(report["steps"]["audio_probe"], "ok")
+        self.assertIn("timeline", report["ready"])
+        self.assertTrue((self.out / "data" / "timeline.md").exists())
+        overview = json.loads((self.out / "data" / "frames_overview.json")
+                              .read_text(encoding="utf-8"))
+        self.assertTrue(overview["sampling"].startswith("fps=0.5"))
+        self.assertFalse((self.out / "data" / "frames_subtitle_strip.json").exists())
+
+        proc = run_pipeline(str(self.video), "--tier", "L2",
+                            "--output-dir", str(self.out))
+        self.assertEqual(proc.returncode, 0,
+                         proc.stderr.decode("utf-8", "replace")[-2000:])
+        report = json.loads(proc.stdout.decode("utf-8", "replace"))
+        self.assertEqual(report["steps"]["extract_frames"], "ok")
+        self.assertEqual(report["steps"]["audio_probe"], "skipped")
+        overview = json.loads((self.out / "data" / "frames_overview.json")
+                              .read_text(encoding="utf-8"))
+        self.assertTrue(overview["sampling"].startswith("fps=1.0"))
+        self.assertTrue((self.out / "data" / "frames_subtitle_strip.json").exists())
+        audio = json.loads((self.out / "data" / "audio.json").read_text(encoding="utf-8"))
+        self.assertIn("contour", audio)
+        self.assertIn("peaks", audio)
+
+
+@unittest.skipUnless(
+    FFMPEG and FFPROBE and _can_encode_h264_aac() and _has_drawtext()
+    and _find_font(),
+    "ffmpeg with libx264 + drawtext + a font required",
+)
 class TestPipelineL2(unittest.TestCase):
     """Voiced L2 with a pre-seeded transcript: no API key needed."""
 
@@ -525,6 +624,17 @@ class TestBatchHelpers(unittest.TestCase):
         self.assertEqual(slugs, ["demo", "demo-2", "other", "demo-3"])
         self.assertEqual([p.as_posix() for _, _, p in assigned],
                          ["demo", "demo-2", "other", "demo-3"])
+
+    def test_batch_item_carries_platform_meta(self):
+        report = {
+            "branch": "voiced", "steps": {}, "stats": {}, "ready": {},
+            "digest": None, "platform_meta": {"title": "B站标题"},
+            "ai_next": [], "notes": [],
+        }
+        with mock.patch.object(pipeline, "collect", return_value=(report, 0, None)):
+            entry = pipeline._batch_item("https://b23.tv/x", Path("out"), "L1", "none", "frames")
+        self.assertEqual(entry["status"], "ok")
+        self.assertEqual(entry["platform_meta"], {"title": "B站标题"})
 
     def test_read_batch_file_skips_comments_and_blanks(self):
         with TemporaryDirectory() as tmp:

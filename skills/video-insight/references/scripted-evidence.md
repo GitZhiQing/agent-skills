@@ -41,6 +41,7 @@ API 一页卡：`python $S/evidence.py --api`（与下表一致）。
 | `ev.keyframe(t, name=)` / `ev.crop(t, "WxH+X+Y", zoom=, name=)` | 定帧 / 区域放大 | 下断言前回查；数字复核（R9） |
 | `ev.palette(t, "WxH+X+Y")` | data/palettes.json 追加一条 | 取色（R3） |
 | `ev.figure(图或t, "图注", name=, crop=, zoom=)` | evidence/figures/ 副本 + markdown 行 | 报告配图；markdown 行随 digest 输出 |
+| `ev.issue("P0", "问题", evidence=[…], t=, where=, fix=, figure=)` | data/issues.json 写入或更新一条 | 发现结构化；`figure=` 直接接 figure() 的返回值 |
 | `ev.digest()` | stdout 一份 JSON | 脚本最后一行 |
 
 ## 3. 三段示例
@@ -83,6 +84,7 @@ ev.digest()
 - **写 .py 文件运行**，不用 `python -c`（Git Bash 会破坏中文引号，见 memory L-004）；路径用正斜杠。
 - **同名覆盖**：重跑同一个脚本会覆盖自己的产物，不会堆积；要并存就换 `name`。
 - **呈报对象是脚本**：拼版检查点给用户看的是脚本要点和预计产出（几张胶片条、几张放大图、几次取色），不是抽象的"节点清单"。
+- **发现走 `ev.issue()`**：读图后得出的每条问题用 `ev.issue(...)` 写进 `data/issues.json`（证据路径与配图自动转相对路径；同 severity / 时间 / 位置 / 问题重跑会更新原条目，不重复追加），再 `python $S/evidence.py issues $OUT` 渲染成报告的问题清单；交付前 `check` 会校验每条问题有证据、P0 / P1 有配图。
 
 ## 5. 宿主有子代理时（可选加速）
 

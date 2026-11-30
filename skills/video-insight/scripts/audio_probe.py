@@ -152,6 +152,60 @@ def spectrogram(input_path: Path, target: Path, start: float | None, end: float 
     return proc.returncode == 0 and target.exists() and target.stat().st_size > 0
 
 
+CONTOUR_RE = re.compile(r"t:\s*([\d.]+).*?\bM:\s*(-?[\d.]+|-inf)")
+
+
+def parse_contour(stderr: str, step: float = 1.0) -> list[dict]:
+    """ebur128 momentary loudness (M:, every 100 ms) -> the loudest value in each `step`-second bucket."""
+    if step <= 0:
+        raise ValueError("contour step must be positive")
+    buckets: dict[int, tuple[float, float]] = {}
+    for match in CONTOUR_RE.finditer(stderr):
+        if match.group(2) == "-inf":
+            continue
+        moment = float(match.group(1))
+        value = float(match.group(2))
+        bucket = int(moment // step)
+        previous = buckets.get(bucket)
+        if previous is None or value > previous[1]:
+            buckets[bucket] = (moment, value)
+    return [{"t": round(buckets[bucket][0], 2), "m_lufs": buckets[bucket][1]}
+            for bucket in sorted(buckets)]
+
+
+def find_peaks(contour: list[dict], *, rise_lu: float = 3.0, gap_s: float = 2.0,
+               max_peaks: int = 40) -> list[dict]:
+    """Moments noticeably louder than the median — the emphasis points."""
+    if not contour:
+        return []
+    values = sorted(point["m_lufs"] for point in contour)
+    median = values[len(values) // 2]
+    loud = sorted((point for point in contour if point["m_lufs"] >= median + rise_lu),
+                  key=lambda point: -point["m_lufs"])
+    peaks = []
+    for point in loud:
+        if all(abs(point["t"] - peak["t"]) >= gap_s for peak in peaks):
+            peaks.append({"t": point["t"], "m_lufs": point["m_lufs"],
+                          "rise_lu": round(point["m_lufs"] - median, 1)})
+        if len(peaks) >= max_peaks:
+            break
+    return sorted(peaks, key=lambda peak: peak["t"])
+
+
+def loudness_contour(input_path: Path, step: float, rise_lu: float,
+                     gap_s: float) -> tuple[list[dict], list[dict], str | None]:
+    """(contour, peaks, error): the error is set when this ffmpeg lacks ebur128."""
+    proc = run(
+        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(input_path),
+         "-af", "ebur128=peak=none", "-f", "null", "-"],
+        check=False,
+    )
+    if proc.returncode != 0:
+        return [], [], proc.stderr[-300:]
+    contour = parse_contour(proc.stderr, step)
+    return contour, find_peaks(contour, rise_lu=rise_lu, gap_s=gap_s), None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("input")
@@ -160,7 +214,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-pause", type=float, default=0.2, help="Minimum pause length (default 0.2s)")
     parser.add_argument("--range", default=None,
                         help="Extra zoomed spectrogram as START:END seconds, e.g. 11:21")
+    parser.add_argument("--contour-step", type=float, default=1.0,
+                        help="Loudness contour bucket in seconds (default 1.0)")
+    parser.add_argument("--peak-rise-lu", type=float, default=3.0,
+                        help="A moment this far above the median loudness is an emphasis peak (default 3.0)")
+    parser.add_argument("--peak-gap", type=float, default=2.0,
+                        help="Minimum distance between reported peaks in seconds (default 2.0)")
     args = parser.parse_args(argv)
+    if args.contour_step <= 0:
+        parser.error("--contour-step must be positive")
+    if args.peak_gap < 0:
+        parser.error("--peak-gap must be non-negative")
 
     input_path = Path(args.input).expanduser().resolve()
     if not input_path.exists():
@@ -182,6 +246,8 @@ def main(argv: list[str] | None = None) -> int:
             pause["rms_db"] = round(rms, 1) if rms is not None else None
         levels = loudness(input_path)
         stats = overall_stats(input_path)
+        contour, peaks, contour_error = loudness_contour(
+            input_path, args.contour_step, args.peak_rise_lu, args.peak_gap)
 
         spectrograms = []
         full = audio_dir / "spectrogram_full.png"
@@ -206,6 +272,11 @@ def main(argv: list[str] | None = None) -> int:
                 "noise_floor_db": stats.get("Noise floor dB"),
             },
             "pauses": pauses,
+            "contour": contour,
+            "peaks": peaks,
+            "peak_params": {"step_s": args.contour_step, "rise_lu": args.peak_rise_lu,
+                            "gap_s": args.peak_gap,
+                            "note": "momentary loudness per bucket; peaks sit rise_lu above the median = emphasis points"},
             "spectrograms": spectrograms,
             "reading_guide": (
                 "dry voice only: noise floor very low (<-70dB or ≈-53 with room tone), "
@@ -215,6 +286,8 @@ def main(argv: list[str] | None = None) -> int:
             ),
         }
         audio_path = out_dir / "data" / "audio.json"
+        if contour_error:
+            payload["contour_error"] = contour_error
         write_json(audio_path, payload)
         outputs = [audio_path] + [Path(s["file"]) for s in spectrograms]
         record = update_manifest(out_dir, "audio_probe", status="ok", outputs=outputs,
@@ -223,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:
             "loudness": levels,
             "overall": payload["overall"],
             "pauses": len(pauses),
+            "peaks": len(peaks),
             "spectrograms": len(spectrograms),
             "status": record["status"],
         }, ensure_ascii=False))

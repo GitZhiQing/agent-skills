@@ -169,6 +169,93 @@ class TestRecordEvidence(unittest.TestCase):
         self.assertEqual(record["missing"], [str(empty)])
 
 
+class TestIssues(unittest.TestCase):
+    def setUp(self):
+        self.mod = load_module("evidence")
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.out = Path(self.tmp.name) / "out"
+        (self.out / "data").mkdir(parents=True)
+        self.ev = self.mod.Evidence(self.out, None, labels=False)
+
+    def _files(self):
+        evidence = self.out / "evidence" / "filmstrip" / "ann.jpg"
+        figure = self.out / "evidence" / "figures" / "fig_ann.jpg"
+        evidence.parent.mkdir(parents=True)
+        figure.parent.mkdir(parents=True)
+        evidence.write_bytes(b"jpg")
+        figure.write_bytes(b"jpg")
+        return evidence, figure
+
+    def test_issue_normalises_paths_and_records_manifest(self):
+        evidence, figure = self._files()
+        entry = self.ev.issue(
+            "P1", "标注遮挡字幕", evidence=[evidence], t=7.5, where="左下角",
+            layer="画面", why="影响阅读", fix="上移标注",
+            figure=f"![标注](../evidence/figures/{figure.name})")
+        self.assertEqual(entry["id"], "P1-1")
+        self.assertEqual(entry["evidence"], ["evidence/filmstrip/ann.jpg"])
+        self.assertEqual(entry["figure"], "evidence/figures/fig_ann.jpg")
+        issues, problems = self.mod.load_issues(self.out)
+        self.assertEqual(problems, [])
+        self.assertEqual(issues[0]["problem"], "标注遮挡字幕")
+        manifest = json.loads((self.out / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["scripts"]["evidence"]["status"], "ok")
+
+    def test_rerunning_the_same_issue_updates_instead_of_duplicating(self):
+        evidence, figure = self._files()
+        kwargs = dict(evidence=[evidence], t=7.5, where="左下角", figure=figure)
+        first = self.ev.issue("P1", "同一问题", fix="旧建议", **kwargs)
+        second = self.ev.issue("P1", "同一问题", fix="新建议", **kwargs)
+        issues, problems = self.mod.load_issues(self.out)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(first["id"], second["id"])
+        self.assertEqual(issues[0]["fix"], "新建议")
+
+    def test_invalid_severity_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.ev.issue("P3", "bad", evidence=[])
+
+    def test_p0_frame_evidence_requires_a_figure(self):
+        evidence, _ = self._files()
+        self.ev.issue("P0", "缺图", evidence=[evidence])
+        issues, problems = self.mod.load_issues(self.out)
+        self.assertEqual(len(issues), 1)
+        self.assertTrue(any("needs a figure" in problem for problem in problems))
+
+    def test_malformed_entries_and_absolute_figure_are_structured_errors(self):
+        write_json(self.out / "data" / "issues.json", {"issues": [
+            None,
+            {"id": "P0-1", "severity": "P0", "problem": 123, "t": "later",
+             "evidence": "not-a-list", "figure": r"C:\absolute\fig.jpg"},
+        ]})
+        issues, problems = self.mod.load_issues(self.out)
+        self.assertEqual(len(issues), 1)
+        self.assertTrue(any("issue must be an object" in p for p in problems))
+        self.assertTrue(any("empty problem" in p for p in problems))
+        self.assertTrue(any("t must be" in p for p in problems))
+        self.assertTrue(any("evidence must be a list" in p for p in problems))
+        self.assertTrue(any("figure path must be relative" in p for p in problems))
+        self.assertFalse(self.mod.check_out(self.out)["ok"])
+
+    def test_issues_cli_renders_markdown_and_validation_exit_code(self):
+        evidence, figure = self._files()
+        self.ev.issue("P2", "细节问题", evidence=[evidence], fix="微调")
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = self.mod.main(["issues", str(self.out)])
+        self.assertEqual(code, 0)
+        self.assertIn("细节问题", stdout.getvalue())
+        self.assertIn("evidence/filmstrip/ann.jpg", stdout.getvalue())
+        self.assertEqual(stderr.getvalue(), "")
+
+        write_json(self.out / "data" / "issues.json", {"issues": [
+            {"id": "P0-1", "severity": "P0", "problem": "坏问题", "evidence": []}]})
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.mod.main(["issues", str(self.out)]), 1)
+
+
 class TestCheckOut(unittest.TestCase):
     def setUp(self):
         self.mod = load_module("evidence")
@@ -190,7 +277,7 @@ class TestCheckOut(unittest.TestCase):
         self._link("REPORT.md", "../evidence/a.jpg")
         result = self.mod.check_out(self.out)
         self.assertEqual(result, {"ok": True, "problems": [],
-                                  "checked": {"manifest_scripts": 2, "links": 1}})
+                                  "checked": {"manifest_scripts": 2, "links": 1, "issues": 0}})
 
     def test_broken_link_and_unhealthy_manifest_are_reported(self):
         write_json(self.out / "manifest.json", {"scripts": {
@@ -221,7 +308,7 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 0)
         card = buffer.getvalue()
         for method in ("Evidence(", "grid_events(", "filmstrip(", "sheet(", "keyframe(",
-                       "crop(", "palette(", "figure(", "digest("):
+                       "crop(", "palette(", "figure(", "issue(", "digest("):
             self.assertIn(method, card)
 
     def test_check_exit_codes(self):

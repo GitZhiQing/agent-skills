@@ -1,5 +1,8 @@
+import json
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import mock
 
 from test_common import load_module
@@ -80,6 +83,43 @@ class TestBuildCmd(unittest.TestCase):
                 cookies_from_browser="chrome",
             )
         self.assertIn("chrome", cmd)
+
+
+class TestPlatformMeta(unittest.TestCase):
+    def setUp(self):
+        self.mod = load_module("fetch")
+
+    def test_pick_meta_keeps_report_fields_and_truncates_description(self):
+        picked = self.mod.pick_meta({
+            "title": "标题", "uploader": "作者", "upload_date": "20261130",
+            "duration": 12.5, "view_count": 100, "tags": ["AI", "视频"],
+            "chapters": [{"start_time": 0, "title": "开场"}],
+            "description": "长" * 2500, "webpage_url": "ignored",
+        })
+        self.assertEqual(picked["title"], "标题")
+        self.assertEqual(picked["tags"], ["AI", "视频"])
+        self.assertEqual(len(picked["description"]), 2000)
+        self.assertNotIn("webpage_url", picked)
+
+    def test_fetch_platform_meta_writes_json_and_failure_is_nonfatal(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            info = {"title": "标题", "tags": ["热词"]}
+            with mock.patch.object(self.mod, "build_meta_cmd", return_value=["yt-dlp", "-J"]), \
+                    mock.patch.object(self.mod, "run", return_value=SimpleNamespace(
+                        returncode=0, stdout=json.dumps(info), stderr="")):
+                path, error = self.mod.fetch_platform_meta("https://b23.tv/x", None, out)
+            self.assertIsNone(error)
+            self.assertEqual(path, out / "meta.platform.json")
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["tags"], ["热词"])
+
+            with mock.patch.object(self.mod, "build_meta_cmd", return_value=["yt-dlp", "-J"]), \
+                    mock.patch.object(self.mod, "run", return_value=SimpleNamespace(
+                        returncode=1, stdout="", stderr="metadata failed")):
+                path, error = self.mod.fetch_platform_meta("https://b23.tv/x", None, out)
+            self.assertIsNone(path)
+            self.assertIn("metadata failed", error)
+            self.assertFalse((out / "meta.platform.json").exists())
 
 
 if __name__ == "__main__":

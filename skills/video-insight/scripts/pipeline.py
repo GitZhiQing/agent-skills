@@ -13,7 +13,7 @@ Usage (single input):
     python pipeline.py <input> --tier L1|L2 --output-dir DIR
         [--domain finance|education|tech|none] [--screen-mode frames|ocr]
         [--hotwords "a,b"] [--long-edge 2000] [--tile 4x2] [--strip-cols 2]
-        [--strip-crop WxH+X+Y] [--no-strip]
+        [--strip-crop WxH+X+Y] [--no-strip] [--overview]
 
 Usage (batch):
     python pipeline.py <input1> <input2> ... --tier L1|L2
@@ -334,6 +334,56 @@ def _load_meta(out_dir: Path) -> dict:
         return {}
 
 
+def run_audio_probe(video: Path, out_dir: Path, steps: dict) -> None:
+    """audio_probe when the file has an audio track (idempotent); the reason
+    is recorded when it has none."""
+    if step_done(out_dir, "audio_probe"):
+        steps["audio_probe"] = "skipped"
+    elif _load_meta(out_dir).get("audio"):
+        run_step("audio_probe", [str(video), "--output-dir", str(out_dir)])
+        steps["audio_probe"] = "ok"
+    else:
+        steps["audio_probe"] = "skipped_no_audio_track"
+
+
+def overview_matches(out_dir: Path, fps: float, strip: bool) -> bool:
+    """Whether the collected overview was sampled at `fps` and, when wanted,
+    came with a subtitle strip — an L1 --overview mosaic (0.5 fps, no strip)
+    does not serve an L2 run."""
+    try:
+        doc = read_json(out_dir / "data" / "frames_overview.json")
+    except Exception:
+        return False
+    if not str(doc.get("sampling", "")).startswith(f"fps={fps}"):
+        return False
+    return (not strip) or (out_dir / "data" / "frames_subtitle_strip.json").exists()
+
+
+def platform_terms(out_dir: Path, limit: int = 200) -> str:
+    """Title + tags of a link's platform metadata, as extra ASR hotword context
+    (the creator's own words for the topic)."""
+    try:
+        meta = read_json(out_dir / "meta.platform.json")
+    except Exception:
+        return ""
+    terms = [meta.get("title") or ""]
+    terms += [tag for tag in (meta.get("tags") or []) if isinstance(tag, str)][:8]
+    return ", ".join(term.strip() for term in terms if term and term.strip())[:limit]
+
+
+def platform_summary(out_dir: Path) -> dict | None:
+    """The report-header facts out of meta.platform.json."""
+    try:
+        meta = read_json(out_dir / "meta.platform.json")
+    except Exception:
+        return None
+    summary = {key: meta[key] for key in ("title", "uploader", "upload_date", "tags")
+               if meta.get(key)}
+    if meta.get("chapters"):
+        summary["chapters"] = len(meta["chapters"])
+    return summary
+
+
 def voiced_stats(out_dir: Path, transcribe_info: dict | None) -> dict:
     meta = _load_meta(out_dir)
     stats: dict = {}
@@ -394,14 +444,16 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
             screen_mode: str, quiet: bool = False,
             include_event_anchors: bool = False,
             frame_options: dict | None = None,
-            hotwords: str | None = None) -> tuple[dict | None, int, dict | None]:
+            hotwords: str | None = None,
+            overview: bool = False) -> tuple[dict | None, int, dict | None]:
     """Collect one input into out_dir.
 
     frame_options (tile / scale_width / strip_cols / strip_crop / no_strip /
-    long_edge) shape the mosaic and strip images; hotwords are extra ASR terms.
-    Returns (report, exit_code, error). Prints the final report (or the error
-    payload) unless quiet=True, which the batch layer uses so only the batch
-    summary reaches stdout.
+    long_edge) shape the mosaic and strip images; hotwords are extra ASR terms
+    (a link's title and tags are added on top); overview=True gives an L1 run
+    a 0.5 fps mosaic. Returns (report, exit_code, error). Prints the final
+    report (or the error payload) unless quiet=True, which the batch layer
+    uses so only the batch summary reaches stdout.
     """
     def _emit(payload: dict) -> None:
         if not quiet:
@@ -462,8 +514,9 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
             transcribe_info = read_json(
                 out_dir / "manifest.json")["scripts"]["transcribe"]
         else:
+            merged = ", ".join(part for part in (hotwords, platform_terms(out_dir)) if part)
             transcribe_info = run_step(
-                "transcribe", transcribe_argv(video, out_dir, domain, hotwords),
+                "transcribe", transcribe_argv(video, out_dir, domain, merged or None),
                 timeout=SLOW_STEP_TIMEOUT,
             )
             steps["transcribe"] = "ok"
@@ -550,6 +603,19 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
     if branch is None:
         branch = "voiced"
 
+    if tier == "L1" and video is not None and (
+            branch == "voiced" or (branch == "no_speech" and _load_meta(out_dir).get("audio"))):
+        run_audio_probe(video, out_dir, steps)
+        if overview:
+            # a look at the picture without the L2 cost: 0.5 fps mosaic, no strip
+            if not step_done(out_dir, "extract_frames"):
+                run_step("extract_frames", extract_argv(
+                    video, out_dir, fps=0.5,
+                    frame_options={**(frame_options or {}), "no_strip": True}))
+                steps["extract_frames"] = "ok"
+            else:
+                steps["extract_frames"] = "skipped"
+
     if tier == "L2":
         if video is None:
             error = {
@@ -558,7 +624,10 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
             _emit(error)
             return None, 1, error
         if branch == "voiced":
-            if not step_done(out_dir, "extract_frames"):
+            strip_wanted = not (frame_options or {}).get("no_strip")
+            if not step_done(out_dir, "extract_frames") or not overview_matches(
+                    out_dir, fps=1.0, strip=strip_wanted):
+                # an L1 --overview run left a 0.5 fps mosaic behind: L2 rebuilds it
                 run_step("extract_frames", extract_argv(video, out_dir, frame_options=frame_options))
                 steps["extract_frames"] = "ok"
             else:
@@ -569,15 +638,11 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
             steps["detect_changes"] = "ok"
         elif "detect_changes" not in steps:
             steps["detect_changes"] = "skipped"
-        if not step_done(out_dir, "audio_probe"):
-            if _load_meta(out_dir).get("audio"):
-                run_step("audio_probe",
-                         [str(video), "--output-dir", str(out_dir)])
-                steps["audio_probe"] = "ok"
-            else:
-                steps["audio_probe"] = "skipped_no_audio_track"
-        else:
-            steps["audio_probe"] = "skipped"
+        run_audio_probe(video, out_dir, steps)
+
+    # Always rebuilt (a millisecond-cheap JSON transform): an L1 -> L2 upgrade or
+    # a late screen transcript must show up in it. A failure still stops the run.
+    run_step("timeline", ["--output-dir", str(out_dir)])
 
     report = _final_report(out_dir, tier, branch, screen_mode, steps, video,
                            transcribe_info, no_speech_reason)
@@ -627,20 +692,27 @@ def _final_report(out_dir: Path, tier: str, branch: str, screen_mode: str,
             if path.exists():
                 ready[key] = str(path)
 
+    if (out_dir / "data" / "timeline.md").exists():
+        ready["timeline"] = str(out_dir / "data" / "timeline.md")
+    if (out_dir / "data" / "audio.json").exists():
+        ready["audio"] = str(out_dir / "data" / "audio.json")
+    if "overview_dir" not in ready and (out_dir / "evidence" / "overview").exists():
+        ready["overview_dir"] = str(out_dir / "evidence" / "overview")
+
     ai_next: list[str] = []
     notes: list[str] = []
     if branch == "voiced":
-        ai_next.append("读 transcript.*（stats 已算好，直接引用）按 SKILL.md §3 做 L1 分析：01-转写校对、02-内容分析")
+        ai_next.append("读 data/timeline.md 与 transcript.*（stats 已算好，直接引用）按 SKILL.md §3：术语校对 → 形态判定（references/analysis-lenses.md）→ 按目标选模块 → 写 analysis/REPORT.md（references/deliverable.md）")
         if stats.get("suspect_no_speech"):
             notes.append("suspect_no_speech=true：ASR 只吐零星文本，L1 分析前先复核是否真有口播（可能需走无口播分支）")
     elif branch == "no_speech":
         notes.append(f"b0 告知门：向用户告知无口播判定（证据：{no_speech_reason}）与模式切换、成本预估 60–150 万 token——告知即走，不等许可（references/no-speech-batch.md §1）")
         notes.append("事后目检纠偏：读 evidence/overview/ 拼版，若显示说话头/采访嫌疑 → 矛盾证据，停下呈报等用户定夺（references/no-speech-batch.md §1）")
         if screen_mode == "ocr":
-            ai_next.append("读 transcript.screen.*（组装器已合并同文屏、标注可读度）按 §3 做 01-画面文案稿、02-内容分析")
+            ai_next.append("读 transcript.screen.* 与 data/timeline.md 按 SKILL.md §3 写 analysis/REPORT.md（01-画面文案稿.md 为台账；模块与模板见 references/deliverable.md）")
         else:
-            ai_next.append("逐屏读 evidence/keyframes/screen_*.jpg 按 references/no-speech-batch.md §1 b4 成稿 transcript.screen.json（可读度三档、同文屏合并、不可读不猜写），SRT 用 screen_srt.py 渲染")
-            ai_next.append("成稿后按 §3 做 01-画面文案稿、02-内容分析")
+            ai_next.append("逐屏读 evidence/keyframes/screen_*.jpg 按 references/no-speech-batch.md §1 b4 成稿 transcript.screen.json（可读度三档、同文屏合并、不可读不猜写），SRT 用 screen_srt.py 渲染，再单步重跑 timeline.py")
+            ai_next.append("成稿后按 SKILL.md §3 写 analysis/REPORT.md")
         ai_next.append(
             "分段统计（stats 的 n_events/n_screens/mean_screen_s 等）与 overview 目检矛盾时 "
             "→ screen_segments --mode uniform（或 event/调 --min-screen-gap）重分段后单步重跑对应精读步骤，"
@@ -648,9 +720,9 @@ def _final_report(out_dir: Path, tier: str, branch: str, screen_mode: str,
         if stats.get("mode") == "uniform":
             notes.append("uniform 兜底：屏时间为均匀采样，表述一律带「约」")
     else:
-        ai_next.append("读 transcript.srt/.txt 按 SKILL.md §3 做 L1 分析（无视频：时间轴以稿内时间码为准）")
+        ai_next.append("读 data/timeline.md 与 transcript.srt/.txt 按 SKILL.md §3 写 analysis/REPORT.md（无视频：时间轴以稿内时间码为准，不配图）")
     if tier == "L2":
-        ai_next.append("交互模式先过 §4.3 拼版检查点（overview + changes 摘要 + 精读节点清单），确认方向后重投入步骤（grab_frames/palette 定点）由你按需单步调用")
+        ai_next.append("交互模式先过 SKILL.md §4 拼版检查点（overview + digest 摘要 + 准备运行的取证脚本与预计产出），确认后按 references/scripted-evidence.md 写脚本取证；画面模块的写法见 references/deliverable.md")
         if branch == "no_speech":
             notes.append("L2 通览复用 b1 拼版（0.5 fps）；音频证据见 steps.audio_probe（无音轨时为 skipped_no_audio_track）")
 
@@ -668,6 +740,9 @@ def _final_report(out_dir: Path, tier: str, branch: str, screen_mode: str,
     digest = change_digest(out_dir)
     if digest:
         report["digest"] = digest
+    platform = platform_summary(out_dir)
+    if platform:
+        report["platform_meta"] = platform
     return report
 
 
@@ -699,14 +774,16 @@ def read_batch_file(path: Path) -> list[str]:
 def _batch_item(item: str, out_dir: Path, tier: str, domain: str,
                 screen_mode: str, include_event_anchors: bool = False,
                 frame_options: dict | None = None,
-                hotwords: str | None = None) -> dict:
+                hotwords: str | None = None,
+                overview: bool = False) -> dict:
     """Run one batch item and flatten its outcome into a summary entry."""
     entry: dict = {"input": item, "output_dir": str(out_dir)}
     try:
         report, code, error = collect(item, out_dir, tier, domain,
                                       screen_mode, quiet=True,
                                       include_event_anchors=include_event_anchors,
-                                      frame_options=frame_options, hotwords=hotwords)
+                                      frame_options=frame_options, hotwords=hotwords,
+                                      overview=overview)
     except StepFailure as failure:
         entry.update({
             "status": "failed",
@@ -727,6 +804,7 @@ def _batch_item(item: str, out_dir: Path, tier: str, domain: str,
         "stats": report["stats"],
         "ready": report["ready"],
         "digest": report.get("digest"),
+        "platform_meta": report.get("platform_meta"),
         "ai_next": report["ai_next"],
         "notes": report["notes"],
     })
@@ -737,7 +815,8 @@ def run_batch(inputs: list[str], batch_root: Path, tier: str, domain: str,
               screen_mode: str, jobs: int,
               include_event_anchors: bool = False,
               frame_options: dict | None = None,
-              hotwords: str | None = None) -> tuple[dict, int]:
+              hotwords: str | None = None,
+              overview: bool = False) -> tuple[dict, int]:
     """Collect every input under batch_root/<slug>/; one summary at the end."""
     batch_root.mkdir(parents=True, exist_ok=True)
     items = [(item, slug, batch_root / out_name)
@@ -750,12 +829,12 @@ def run_batch(inputs: list[str], batch_root: Path, tier: str, domain: str,
             entries = list(pool.map(
                 lambda triple: _batch_item(triple[0], triple[2], tier, domain,
                                            screen_mode, include_event_anchors,
-                                           frame_options, hotwords),
+                                           frame_options, hotwords, overview),
                 items,
             ))
     else:
         entries = [_batch_item(item, out_dir, tier, domain, screen_mode,
-                               include_event_anchors, frame_options, hotwords)
+                               include_event_anchors, frame_options, hotwords, overview)
                    for item, _, out_dir in items]
 
     for (item, slug, _), entry in zip(items, entries):
@@ -765,8 +844,8 @@ def run_batch(inputs: list[str], batch_root: Path, tier: str, domain: str,
     n_failed = len(entries) - n_ok
     branches = sorted({e.get("branch") for e in entries if e.get("branch")})
     ai_next = [
-        "逐条读 results[].ready/ai_next 按各自分支分析（§3 / references/no-speech-batch.md §1 / §4）——每条 output_dir 独立归档",
-        "对比类需求按 references/no-speech-batch.md §2 产跨视频对比文档，落 <批根>/ 而非单视频目录",
+        "逐条读 results[].ready/ai_next 按各自分支分析（SKILL.md §3 / §4 / references/no-speech-batch.md §1）——每条 output_dir 独立出 analysis/REPORT.md",
+        "对比类需求按 references/no-speech-batch.md §2 产跨视频对比文档，落 <批根>/COMPARE.md 而非单视频目录",
     ]
     notes = [
         f"{n_ok} 条就绪" + (f"，{n_failed} 条失败（已继续跑完其余；修复后重跑同一条命令，幂等只补失败条目）" if n_failed else ""),
@@ -832,6 +911,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="Skip the subtitle strip (no burned-in subtitles)")
     parser.add_argument("--long-edge", type=int, default=None,
                         help="Max long edge in px for evidence images (default 2000)")
+    parser.add_argument("--overview", action="store_true",
+                        help="L1: also collect a 0.5 fps overview mosaic (screen recordings, "
+                             "slides, demos — when the picture carries content)")
     args = parser.parse_args(argv)
 
     inputs = list(args.inputs)
@@ -866,7 +948,8 @@ def main(argv: list[str] | None = None) -> int:
             _, code, _ = collect(inputs[0], out_dir, args.tier, args.domain,
                                  args.screen_mode,
                                  include_event_anchors=args.include_event_anchors,
-                                 frame_options=frame_options, hotwords=args.hotwords)
+                                 frame_options=frame_options, hotwords=args.hotwords,
+                                 overview=args.overview)
         except StepFailure as failure:
             print(json.dumps({
                 "failed_step": failure.step,
@@ -886,7 +969,8 @@ def main(argv: list[str] | None = None) -> int:
     _, code = run_batch(inputs, batch_root, args.tier, args.domain,
                         args.screen_mode, args.jobs,
                         args.include_event_anchors,
-                        frame_options=frame_options, hotwords=args.hotwords)
+                        frame_options=frame_options, hotwords=args.hotwords,
+                        overview=args.overview)
     return code
 
 
