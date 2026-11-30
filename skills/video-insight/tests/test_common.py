@@ -107,5 +107,55 @@ class TestGetConfig(unittest.TestCase):
                 )
 
 
+class TestTimeLabels(unittest.TestCase):
+    """Burned-in timestamps: when they are possible and how they are escaped."""
+
+    def setUp(self):
+        self.common = load_module("_common")
+
+    def test_fmt_label_minutes_seconds_tenths(self):
+        self.assertEqual(self.common.fmt_label(7.27), "00:07.3")
+        self.assertEqual(self.common.fmt_label(0.0), "00:00.0")
+        self.assertEqual(self.common.fmt_label(59.96), "01:00.0")
+        self.assertEqual(self.common.fmt_label(3661.26), "01:01:01.3")
+
+    def test_find_font_first_existing(self):
+        with TemporaryDirectory() as tmp:
+            candidates = (str(Path(tmp) / "none.ttf"), str(Path(tmp) / "there.ttf"))
+            with mock.patch.object(self.common, "FONT_CANDIDATES", candidates):
+                self.assertIsNone(self.common.find_font())
+                (Path(tmp) / "there.ttf").write_bytes(b"x")
+                self.assertEqual(self.common.find_font(), candidates[1])
+
+    def test_label_filter_needs_font_and_drawtext(self):
+        with mock.patch.object(self.common, "has_filter", return_value=False):
+            self.assertIsNone(self.common.label_filter("C:/f.ttf", 16))
+        with mock.patch.object(self.common, "has_filter", return_value=True):
+            self.assertIsNone(self.common.label_filter(None, 16))
+
+    def test_label_filter_escapes_colons(self):
+        with mock.patch.object(self.common, "has_filter", return_value=True):
+            literal = self.common.label_filter("C:/f.ttf", 16, text="00:07.3")
+            pts = self.common.label_filter("C:/f.ttf", 16)
+        self.assertIn("fontfile='C\\:/f.ttf'", literal)
+        self.assertIn("text='00\\:07.3'", literal)
+        self.assertIn("text='%{pts\\:hms}'", pts)
+
+    def test_has_filter_reads_the_filter_table(self):
+        table = ("Filters:\n  TSC drawtext      V..V Render text onto video\n"
+                 "  ..C scale         V->V Scale the input video size\n")
+        fake = mock.Mock(stdout=table)
+        with mock.patch.object(self.common, "run", return_value=fake), \
+                mock.patch.object(self.common, "_FILTER_CACHE", {}):
+            self.assertTrue(self.common.has_filter("drawtext"))
+            self.assertTrue(self.common.has_filter("scale"))
+            self.assertFalse(self.common.has_filter("nope"))
+
+    def test_has_filter_false_without_ffmpeg(self):
+        with mock.patch.object(self.common, "run", side_effect=FileNotFoundError("ffmpeg")), \
+                mock.patch.object(self.common, "_FILTER_CACHE", {}):
+            self.assertFalse(self.common.has_filter("drawtext"))
+
+
 if __name__ == "__main__":
     unittest.main()

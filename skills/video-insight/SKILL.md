@@ -7,9 +7,9 @@ description: >-
   触发词包括「分析这条视频」「拉片」「无口播」「纯 BGM」「画面文案」「文案烧在画面上」等，英文触发词包括 "video analysis" "video breakdown" "transcript analysis" "storyboard"；即使未说「分析」二字，只要意图是理解或评估一条已有视频也应使用。
   仅需转写字幕或浅摘要（不要结构化分析）时不要使用本 skill；生成视频素材、剪辑、下载非 B站 链接同样不属于本 skill。
 license: MIT
-compatibility: 需要 Python 3.9+ 与 ffmpeg/ffprobe；B站链接下载需 yt-dlp（或 uvx）；转写内置火山引擎 Seed ASR 托管 API（纯标准库直连），设 VOLC_BIGMODEL_API_KEY 为环境变量或复制 .env.example 为 .env（无口播分支 / 已有转写稿 / L2 不需要）；OCR 回退（无读图能力时）设 PADDLEOCR_ACCESS_TOKEN 接官方托管 API，或本地安装 paddleocr
+compatibility: 需要 Python 3.9+ 与 ffmpeg/ffprobe；B站链接下载需 yt-dlp（或 uvx）；转写内置火山引擎 Seed ASR 托管 API（纯标准库直连），设 VOLC_BIGMODEL_API_KEY 为环境变量或复制 .env.example 为 .env（无口播分支 / 已有转写稿 / L2 不需要）；OCR 回退（无读图能力时）设 PADDLEOCR_ACCESS_TOKEN 接官方托管 API，或本地安装 paddleocr；时间标需 ffmpeg 带 drawtext 与系统字体，缺失则不烧
 metadata:
-  version: 0.8.3
+  version: 0.9.0
   category: media
 ---
 
@@ -46,7 +46,7 @@ metadata:
 | 输入 | 视频/音频/已有转写稿 | L1 全部 + 视频文件本身 |
 | 手段 | 转写→校对→分段→结构分析 | L1 + 抽帧/帧差/定帧/放大/音频检测/取色 |
 | 产出 | 01-转写校对、02-内容分析 | 追加 03-画面分析、04-音画对齐、05-问题与优化清单 |
-| 成本（实测） | 40–130 万 token、6–10 分钟 | 330–480 万 token、约 30–40 分钟（实测 27–37；约为 L1 的 3–8 倍） |
+| 成本（实测） | 40–130 万 token、6–10 分钟 | 330–480 万 token、约 30–40 分钟（L1 的 3–8 倍） |
 
 > 成本为 2026-09-14 实测（样本各 1–3 次，含全部图像读取，波动较大；视频越长越高）。档位未明确时必须按 §0 提问确认。
 
@@ -62,12 +62,13 @@ metadata:
 
 | 档位 | 命令 |
 | --- | --- |
-| L1 | `python $S/pipeline.py <输入> --tier L1 --output-dir $OUT [--domain finance] [--screen-mode ocr]` |
-| L2 | `python $S/pipeline.py <输入> --tier L2 --output-dir $OUT [--domain finance] [--screen-mode ocr]` |
+| L1 | `python $S/pipeline.py <输入> --tier L1 --output-dir $OUT [--domain finance] [--hotwords "a,b"] [--screen-mode ocr]` |
+| L2 | `python $S/pipeline.py <输入> --tier L2 --output-dir $OUT [--domain finance] [--hotwords "a,b"] [--screen-mode ocr]` |
 | 批量 | `python $S/pipeline.py <输入1> <输入2> ... --tier <档位> [--jobs N] [--output-dir <批根>]`；或 `--batch 清单.txt`（每行一个输入，# 注释）。详见 `references/no-speech-batch.md` §2 |
 
 - **输入**：视频/音频文件、B站链接、或已有转写稿（.srt/.txt，自动拷入 `$OUT/transcript.*` 并跳过转写）。
 - **`--screen-mode`**：无口播分支的精读方式——`frames`（默认，抓每屏一帧由你读图成稿，多模态主路线）/ `ocr`（无读图能力时，OCR 后自动组装 `transcript.screen.srt/.json`，整条分支零模型介入）。无口播分支细节见 `references/no-speech-batch.md` §1。
+- **出图与热词**：`--hotwords` 把专有名词叠加到 `--domain` 之上；`--long-edge`（默认 2000，读图上限）、`--tile`、`--strip-cols`、`--strip-crop`、`--no-strip` 透传给拼版与字幕条。
 - **幂等**：失败修复后重跑同一条命令，已完成步骤（manifest 记 ok / transcribe 记 no_speech）自动跳过；`manifest.json` 仍是权威状态账本。
 - **收尾报告**（stdout 一份 JSON）：`branch`（voiced / no_speech / transcript_only）、`steps`、`ready`（就绪文件清单）、`stats`（时长/字数/语速，或屏数/每屏停留——已算好直接引用）、`ai_next`（按本文件节号指路）、`notes`（b0 告知门与 b1 目检纠偏提醒）。任一步失败时报告 `failed_step` 与原因，修好重跑即可。
 
@@ -75,11 +76,11 @@ metadata:
 
 **分工边界**：pipeline 只做机械采集；确认门（§0）、读图成稿、内容分析（§3/§4）与视觉决策由模型做。**确认门前禁止调用 pipeline**（doctor 是唯一例外）。
 
-**单步命令（仅排查与补采）**：修复失败步骤、或模型决策类的定点采集才单步调用——`grab_frames.py --at "t1,t2" / --range "T1:T2" --step 0.5`（定帧/放大/等步扫窗补采）、`palette.py --at T --crop WxH+X+Y`（取色）、`audio_probe.py [--range 起:止]`（补音频段）、`extract_frames.py [--strip-crop ...]`（非默认字幕带布局）、`screen_ocr.py --segments ...`（重跑 OCR）、`screen_srt.py transcript.screen.json`（成稿 SRT 机械渲染）、`doctor.py --workdir <目录>`（复检环境）。单步产物照常记入 manifest。
+**单步命令（仅排查与补采）**：修复失败步骤、或模型决策类的定点采集才单步调用——`grab_frames.py --at "t1,t2" / --range "T1:T2" / --around T`（定帧/放大/扫窗/胶片条）、`palette.py --at T --crop WxH+X+Y`（取色）、`audio_probe.py [--range 起:止]`（补音频段）、`extract_frames.py [--strip-crop ...]`（非默认字幕带布局）、`screen_ocr.py --segments ...`（重跑 OCR）、`screen_srt.py transcript.screen.json`（成稿 SRT 机械渲染）、`doctor.py --workdir <目录>`（复检环境）。单步产物照常记入 manifest。
 
 **失败先检索再诊断（硬顺序）**：任一步骤报错，先拿报错签名 `grep -i` 本技能 `memory/lessons/`（trigger 字段），命中即按条目 action 行动，未命中才从头诊断。数据形态异常同理：统计反直觉、机械结论与目检矛盾时，先按形态关键词查 memory 再动手。
 
-**输入识别**：B站链接（bilibili.com / b23.tv）pipeline 自动经 fetch.py 下载（实测可用）；抖音 / 小红书 / 快手 / 视频号**不支持**（实测下载路径不可用或文档不可靠），fetch.py 会拒绝并给出原因，此时请用户手动下载后改用本地文件；音频直链交给 pipeline（转写段处理）；已有转写稿见上。
+**输入识别**：B站链接（bilibili.com / b23.tv）pipeline 自动经 fetch.py 下载（实测可用）；抖音 / 小红书 / 快手 / 视频号**不支持**，fetch.py 会拒绝并给出原因，此时请用户手动下载后改用本地文件；音频直链交给 pipeline（转写段处理）；已有转写稿见上。
 **领域热词**：从内容判断 finance / education / tech；金融术语漏了热词必错（"筹码峰""诱多"零错误的唯一原因就是热词）。判断不了就并入 §0 确认门同轮问一句，或 `--domain none`。
 **缺 Key 引导配置**（交互模式）：doctor 报缺 `VOLC_BIGMODEL_API_KEY` 且用户选择口播 L1 → 给控制台链接（见 README「API Key 配置」），用户粘贴 Key 后写入本 skill 目录 `.env`（已 gitignore，不入库）→ 复跑 doctor 确认后继续；用户不配 → 改走已有转写稿 / 无口播分支等可行路径。`PADDLEOCR_ACCESS_TOKEN` 同款处理。
 
@@ -96,11 +97,11 @@ metadata:
 
 L2 基础证据（overview 拼版、字幕带、帧差、音频）已由 `pipeline.py --tier L2` 采集完毕；以下是你的分析工作。
 
-1. **通览**：读 overview 拼版（时间戳在 data/frames_overview.json），先看信息增长节奏与模板复用痕迹。
-2. **圈关键节点**：用 changes.json 的事件表定位每次画面变化，与文案分段对齐——"画面何时动、动了多大、和口播搭不搭"。
+1. **通览**：读 overview 拼版（格上时间标即采样时刻；`time_labels: false` 时查 data/frames_overview.json），先看信息增长节奏与模板复用痕迹。
+2. **圈关键节点**：用报告 `digest`（网格事件带位置，见 references/visual-analysis.md S12）定位每次画面变化，与文案分段对齐——"画面何时动、动在哪、和口播搭不搭"；要看是什么变化就 `--around T` 出胶片条（S13）。
 3. **拼版检查点（交互模式）**：定帧 / 放大 / 取色等重投入步骤前，把 overview 拼版图 + changes 事件表摘要 + 计划精读的节点清单呈报用户（一句话 + 证据），确认方向后再继续——L2 全程 30–40 分钟，方向跑偏要等交付才发现就太晚了（时点自然落在 pipeline 采集完成后、你的第一个定点调用前）。用户可显式跳过（「跑完直接给」，manifest 记录 `skipped_checkpoint`）；无人值守自动跳过并在 declaration 声明。
 4. **下断言前必回查**：任何时间断言，落笔前用 grab_frames 定帧或 JSON 数据支撑一次；字幕逐字核对用 subtitle-strip + 局部放大。
-5. **音频三层交叉**（单一手段不足以判断有无 BGM）：停顿 RMS vs 噪声底 vs 频谱图，三层一致才写（无音轨视频此层跳过，steps.audio_probe 为 skipped_no_audio_track）。
+5. **音频三层交叉**：停顿 RMS / 噪声底 / 频谱图三层一致才写有无 BGM（S7）；无音轨时此层跳过（steps.audio_probe 为 skipped_no_audio_track）。
 6. **取色只信区域众数**：palette.py，禁止 1×1 采样——单像素取到白底就会给出误导色。
 7. 按 `references/visual-analysis.md` 的清单过一遍画面元素，写 03/04/05。
 8. 收尾：抽查 evidence/ 文件与 manifest 一致；临时目录已由脚本清理；把证据文件索引附在报告末尾。
@@ -108,8 +109,8 @@ L2 基础证据（overview 拼版、字幕带、帧差、音频）已由 `pipeli
 ## 5. 判断纪律（详见 references/evidence-discipline.md，此处只列要点）
 
 - 表述分三档并强制标注：**实测**（有 JSON/定帧支撑）、**约**（1s 抽帧 ±0.5s 精度）、**推断**（显式标注，不得混入实测）。
-- 画面文案（`references/no-speech-batch.md` §1 产物）的表述映射：屏起止时间=帧差/定帧（实测档）；文案内容=模型读图（清晰/放大后可读/不可读三档标注）或 OCR 组装稿的置信度三档（清晰/低置信/不可读，阈值见 `references/no-speech-batch.md` §1）；uniform 兜底模式的时间一律「约」；读不清的字如实标「不可读」，禁止猜写。
-- 交付形态没对齐、分析深度没确认，都不动手（无人值守按 §0 声明式执行）；交互会话中**禁止以「用户无法实时回答」为由跳过档位提问**（§0 交互模式判定）。客观结论被用户质疑时，给一次带数据的说明，然后把表述改写成对两种可能都成立，继续推进——赢了检测输了进度。
+- 画面文案的表述映射（屏时间=实测档、uniform 兜底带「约」、读不清标「不可读」禁止猜写）见 `references/evidence-discipline.md` §1。
+- 交付形态没对齐、分析深度没确认，都不动手（无人值守按 §0 声明式执行）；交互会话中**禁止以「用户无法实时回答」为由跳过档位提问**（§0、R7/R8）。结论被质疑时按 R4：给一次带数据的说明，改写成两种可能都成立，继续推进。
 - **交付后回路**（一句话，不占轮）：报告末尾附「可升级 L2（附成本）；存疑主张可点名核查；质疑按证据纪律 R4 处理」。
 - **收尾写回（经验闭环）**：交付前自检三问——环境坑？数据形态新知？流程摩擦？有则按 schema 写 `memory/lessons/NNN-slug.json` 并在 `INDEX.md` 加一行；条目实际改变动作时 `used` +1。单视频结论、未验证猜测、用户隐私不写回。`used ≥ 3` 或反复验证稳定 → 毕业进代码 / 证据纪律 / SKILL.md，条目标 `graduated` 并指向去处。
 - 追求"结论可信、可回溯、可重复"，不追求"分析得更多"。

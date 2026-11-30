@@ -3,7 +3,7 @@
 > 本文是 video-insight 技能的当前设计规格：定位、档位、流程、结构、决策理由、输出契约与验证方式。
 > 行为约束见 `references/evidence-discipline.md`，画面方法见 `references/visual-analysis.md`，报告骨架见 `references/output-template.md`，无口播与批量分支见 `references/no-speech-batch.md`；对外接口以 `SKILL.md` 为准。
 
-| 文档版本 | v1.0 | 日期 | 2026-11-30 | 实现版本 | video-insight v0.8.3 |
+| 文档版本 | v1.0 | 日期 | 2026-11-30 | 实现版本 | video-insight v0.9.0 |
 | --- | --- | --- | --- | --- | --- |
 
 ## 1. 定位与边界
@@ -102,19 +102,19 @@ video-insight/
 │   ├─ asr_volc.py          火山 Seed ASR 托管 API 薄客户端（纯标准库 submit + query 轮询）
 │   ├─ fetch.py             链接下载（B站）+ 未支持平台快速失败
 │   ├─ probe.py             ffprobe → meta.json
-│   ├─ extract_frames.py    抽帧拼版 + 字幕时间轴，每格带精确时间戳
-│   ├─ detect_changes.py    帧差量化 → changes.json
+│   ├─ extract_frames.py    抽帧拼版 + 字幕网格（时间标烧入格子，按读图上限出图），每格精确时间戳入 JSON
+│   ├─ detect_changes.py    帧差量化（整帧 events / stills + 网格 grid 事件）→ changes.json
 │   ├─ screen_segments.py   帧差事件/静止期 → 逐屏文案区间（纯 JSON 变换；--mode 三态 + 统计事实字段）
 │   ├─ screen_ocr.py        画面文案 OCR 回退（官方托管 API / 本地 paddleocr）
 │   ├─ screen_srt.py        transcript.screen.json → SRT 机械渲染（与 OCR 组装稿同 schema）
-│   ├─ grab_frames.py       按时间点定帧 + 局部放大（支持 --range 等步扫窗）
+│   ├─ grab_frames.py       按时间点定帧 + 局部放大 + --range 扫窗 + --around 胶片条
 │   ├─ audio_probe.py       停顿 / 响度 / 噪声底 + 频谱图
 │   ├─ palette.py           区域直方图取主色 + 亮度代理
 │   └─ transcribe.py        调用内置 ASR 客户端 + 注入热词预设 + 清理临时文件
 ├─ references/              无口播与批量 / 输出模板 / 证据纪律 / 画面分析手册（按需加载）
 ├─ .claude-plugin/
 │   └─ plugin.json          Claude Code plugin 元数据
-└─ tests/                   164 条单测（合成视频全管线 / 无口播文字卡 / pipeline 幂等/组装器/批量/锚点并入 / 分段模式 / SRT 渲染；fixtures/ 含微动画分段 fixture）
+└─ tests/                   198 条单测（解析函数与各脚本单元 / 合成视频全管线 / 无口播文字卡 / pipeline 幂等/组装器/批量/锚点并入 / 分段模式 / SRT 渲染；fixtures/ 含微动画分段 fixture）
 ```
 
 ## 5. 关键设计决策
@@ -146,6 +146,9 @@ video-insight/
 25. **分段统计事实原样透传**：pipeline 把 screen_segments summary 的计数字段原样放进报告 stats，不加「suspect_segmentation」之类的判定性 notes——判定性提示会诱导模型跳过独立思考（看见是工具的事，决策是模型的事）；配套 ai_next 只加一条对任何异常统计都成立的机械性工具指引（统计与目检矛盾 → 重分段 → 锚点补抓）。
 26. **数字类断言 crop+zoom 复核（证据纪律 R9）**：价格/编号/型号类数字整屏读图误读率高（0/6、1/7、缺角标），落笔前必须放大复核一次。通用部分进证据纪律一行；单视频的版式坐标常量不进任何层（预设坐标是对单视频版式的过拟合）。
 27. **渐进披露拆分（v0.8.0）**：SKILL.md 167 行 / 21.8KB 超出规范 §2.1 的 16KB 预算，且无口播分支与多视频批量属条件路径。把 §2.1/§2.2 整体移入 `references/no-speech-batch.md`，SKILL.md 保留 §0 确认门、§1 两档、§2 主命令表、§3/§4 分析步骤与按需读取表；pipeline 的 `ai_next` 与报告提示同步改指 references 节号。**取舍**：确认门与分析主路径必须常驻；条件分支按 pipeline 信号（branch / 批输入）加载，避免每次分析都付全量上下文。语义不变，升次位版本。
+28. **证据图按读图上限出图（v0.9.0）**：宿主读图端会把长边超过约 2000px 的图片缩小（ZCode 实测：1080×10800 的字幕长条读进来只剩约 200px 宽）。所有拼图产物以 `--long-edge`（默认 2000）为硬约束：字幕条从单列 60 格改为 `--strip-cols 2` 的网格、行数按上限反算（短视频按实际帧数收紧）；整帧定帧超过上限时缩到上限。**取舍**：格内字号随列数减半（1080p 每格 540px），但以原分辨率到达读图端，逐字核对从不可靠变为可行；`--strip-cells` 保留为显式覆盖。
+29. **时间标烧进格子**：drawtext 把每格的采样时刻（fps 采样的 pts，HH:MM:SS.mmm）画在左上角；胶片条每格画自己的绝对时间（MM:SS.s）。帧时间戳仍由 showinfo 写入 `data/frames_*.json`（口径不变），烧标只是把"查 JSON 对格子"从模型手里拿走，消除"第几格是第几秒"的心算错误。drawtext 或系统字体缺失时自动不烧，并在 JSON 与 stdout 标 `time_labels: false`（doctor 以 warn 报告）——CI 与无字体环境不因此失败。
+30. **帧差补网格通道**：整帧亮度平均差对颗粒噪声不稳（静止画面加轻噪即 0 静止期）、对小标注不敏感（合成样本 5 处变化漏 2 处）。新增 `grid` 段：帧按面积平均缩到约 40px 一格后逐格差分，输出带位置（cell / 九宫格 zone）的事件与逐帧最强格的 p50/p90/p99。**边界**：现有 `events` / `stills` / stdout 形态一字不动（已知答案与分段逻辑不受影响）；grid 是新增事实，阈值如何选仍由模型对照分位数决定（决策 22 的延伸，不加自动判定）。配套：`grab_frames --around` 胶片条让"变化是什么"可直接看见；裁剪放大记录 `effective_zoom`（R9 的机械化）；pipeline 报告带 `digest` 并透传 `--hotwords` 与出图参数。
 
 ## 6. 输出契约
 
@@ -164,7 +167,7 @@ video-insight/
 │   ├─ palette.json                区域主色 + 亮度代理
 │   ├─ frames_overview.json        拼版每格的精确时间戳
 │   ├─ frames_subtitle_strip.json  字幕轨每格时间戳
-│   ├─ grabs.json                  定帧 / 放大记录
+│   ├─ grabs.json                  定帧 / 放大 / 胶片条记录（同一视频累加，重抓同文件则替换）
 │   └─ layout.json                 版式分区测量（模型目测写入）
 ├─ analysis/
 │   ├─ 01-转写校对.md | 01-画面文案稿.md  （二选一，按有无口播）
@@ -173,10 +176,11 @@ video-insight/
 │   ├─ 04-音画对齐.md               L2
 │   └─ 05-问题与优化清单.md          L2
 └─ evidence/
-    ├─ overview/       拼版总览
-    ├─ subtitle-strip/ 字幕时间轴
+    ├─ overview/       拼版总览（每格带时间标）
+    ├─ subtitle-strip/ 字幕网格（每格带时间标）
     ├─ keyframes/      定帧
     ├─ crops/          局部放大
+    ├─ filmstrip/      胶片条（--around T，每格带绝对时间）
     ├─ ocr_frames/     无口播分支 OCR 用帧（每屏一张，screen_ocr.json 引用）
     └─ audio/          频谱图
 ```
@@ -195,7 +199,7 @@ video-insight/
 
 | 手段 | 内容 |
 | --- | --- |
-| 单测 | `python -m unittest discover -s tests`：164 条（解析函数与各脚本单元 + 合成视频全管线集成 + 无口播文字卡集成 + pipeline 幂等/组装器/stats/批量/事件锚点并入 + 分段三模式与统计字段 + SRT 渲染与 schema 校验 + 微动画 fixture 三断言；真实托管 API 用例设 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN` 后才会执行，否则跳过） |
+| 单测 | `python -m unittest discover -s tests`：198 条（解析函数与各脚本单元 + 合成视频全管线集成 + 无口播文字卡集成 + pipeline 幂等/组装器/stats/批量/事件锚点并入 + 分段三模式与统计字段 + SRT 渲染与 schema 校验 + 微动画 fixture 三断言 + 字幕条布局/滤镜链/网格事件/胶片条命令/有效放大/时间标转义/报告摘要/参数透传；真实托管 API 用例设 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN` 后才会执行，否则跳过） |
 | 确认门走查 | 改动 SKILL.md §0 / §2 / §4 或 references/no-speech-batch.md 后，对照测试集 D-1~D-12 逐条桌面推演新措辞（断言关键词均能在 SKILL.md 中锚定） |
 | 经验闭环走查 | 改动 SKILL.md 检索/写回措辞或 memory 结构后，对照测试集 M-1~M-6 逐条桌面推演（三个检索入口、写回三问、反规范、毕业条件） |
 | pipeline 回归 | 无口播合成文字卡（无音轨）：pipeline `--tier L1 --screen-mode frames` 一次跑通（branch=no_speech、keyframes 每屏一帧、declaration.no_speech_switch）；复跑全 skipped（幂等）；预置 transcript.srt 的 voiced 合成视频跑 `--tier L2`（基础证据齐全、audio_probe ok；无音轨时 skipped_no_audio_track）；混合批（转写稿 + 文字卡 + 失败条目）一条命令出批报告（失败隔离、batch-report.json 落盘、`--batch` 清单与 `--jobs 2` 并发） |

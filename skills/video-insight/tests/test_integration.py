@@ -128,16 +128,39 @@ class TestPipelineOnSyntheticVideo(unittest.TestCase):
         self.assertEqual(len(stamped), 3)  # 3 seconds of testsrc2
         self.assertEqual([c["t_exact"] for c in stamped], [0.0, 1.0, 2.0])
         self.assertTrue((self.out / "evidence" / "subtitle-strip" / "strip_01.jpg").exists())
+        # the strip is a two-column grid sized for the reader; labels depend on the host
+        self.assertEqual(summary["strip_grid"][0], 2)
+        strip = json.loads((self.out / "data" / "frames_subtitle_strip.json").read_text(encoding="utf-8"))
+        self.assertEqual(strip["grid"]["cols"], 2)
+        self.assertEqual(strip["time_labels"], summary["time_labels"])
 
     def test_03_detect_changes(self):
         summary = self.run_script("detect_changes", str(self.video))
         # testsrc2 changes every frame -> at least one big merged event
         self.assertGreaterEqual(summary["n_events"], 1)
+        # the grid pass adds localised events and the strength spread next to it
+        changes = json.loads((self.out / "data" / "changes.json").read_text(encoding="utf-8"))
+        self.assertEqual(changes["grid"]["params"]["grid"], [8, 6])  # 320x240 at ~40 px cells
+        self.assertEqual(summary["grid_events"], len(changes["grid"]["events"]))
+        self.assertEqual(set(summary["grid_strength"]), {"p50", "p90", "p99"})
+        self.assertIn("p50", changes["stats"])
 
     def test_04_grab_frames(self):
         summary = self.run_script("grab_frames", str(self.video), "--at", "1.0", "--label", "synth")
         self.assertEqual(summary["grabbed"], 1)
         self.assertTrue((self.out / "evidence" / "keyframes" / "synth_1s.jpg").exists())
+
+    def test_04b_filmstrip_around(self):
+        summary = self.run_script("grab_frames", str(self.video), "--around", "1.0",
+                                  "--label", "synth")
+        strip = Path(summary["filmstrip"])
+        self.assertTrue(strip.exists() and strip.stat().st_size > 0)
+        self.assertEqual(summary["frames"], 10)
+        self.assertFalse((self.out / "tmp").exists())  # cell frames are cleaned up
+        grabs = json.loads((self.out / "data" / "grabs.json").read_text(encoding="utf-8"))
+        self.assertEqual(grabs["grabs"][-1]["type"], "filmstrip")
+        # earlier grabs of the same video are kept, not overwritten
+        self.assertEqual(len(grabs["grabs"]), 2)
 
     def test_05_grab_crop(self):
         self.run_script(

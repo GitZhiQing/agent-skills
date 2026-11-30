@@ -30,6 +30,18 @@ except Exception:
 WORKDIR_NAME = "video-insight"
 SKILL_DIR = Path(__file__).resolve().parent.parent
 
+# Image readers downscale anything longer than this (ZCode's Read tool measured
+# at 2000 px), so evidence images are sized to stay within it.
+LONG_EDGE_DEFAULT = 2000
+
+# drawtext needs an explicit font file per platform; first existing one wins.
+FONT_CANDIDATES = (
+    "C:/Windows/Fonts/arial.ttf",
+    "C:/Windows/Fonts/msyh.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+)
+
 
 def _read_env_file(path: Path) -> dict[str, str]:
     """Parse KEY=VALUE lines (comments/blank lines skipped, quotes stripped)."""
@@ -120,6 +132,65 @@ def fmt_ts(seconds: float) -> str:
     m, rem = divmod(rem, 60_000)
     s, ms = divmod(rem, 1000)
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def find_font() -> str | None:
+    """First existing font file for drawtext time labels, or None."""
+    return next((path for path in FONT_CANDIDATES if Path(path).exists()), None)
+
+
+def fmt_label(seconds: float) -> str:
+    """Compact wall-clock label for a frame: MM:SS.s (HH:MM:SS past an hour)."""
+    tenths = int(round(max(0.0, float(seconds)) * 10))
+    hours, rest = divmod(tenths, 36_000)
+    minutes, rest = divmod(rest, 600)
+    secs, tenth = divmod(rest, 10)
+    if hours:
+        return f"{hours:02d}:{minutes:02d}:{secs:02d}.{tenth}"
+    return f"{minutes:02d}:{secs:02d}.{tenth}"
+
+
+def _drawtext_escape(text: str) -> str:
+    """Escape the characters drawtext's text expansion treats specially."""
+    return "".join("\\" + ch if ch in "\\'%:" else ch for ch in text)
+
+
+_FILTER_CACHE: dict[str, bool] = {}
+
+
+def has_filter(name: str) -> bool:
+    """Whether this ffmpeg build lists the filter (cached; False without ffmpeg)."""
+    if name not in _FILTER_CACHE:
+        names: set[str] = set()
+        try:
+            proc = run(["ffmpeg", "-hide_banner", "-filters"], check=False, timeout=60)
+        except Exception:
+            proc = None
+        for line in (proc.stdout if proc else "").splitlines():
+            # filter rows look like: " TSC name  caps  description"
+            parts = line.split()
+            if len(parts) >= 3 and parts[0] and set(parts[0]) <= {".", "T", "S", "C"}:
+                names.add(parts[1])
+        _FILTER_CACHE[name] = name in names
+    return _FILTER_CACHE[name]
+
+
+def label_filter(font: str | None, fontsize: int, text: str | None = None) -> str | None:
+    """drawtext stamping a timestamp in a frame's top-left corner.
+
+    text=None stamps the frame's own pts (fps-sampled tiles); a literal text is
+    for frames whose pts says nothing (filmstrip cells). Returns None when
+    labels are impossible (no font, no drawtext) so callers can record
+    `time_labels: false` instead of failing.
+    """
+    if not font or not has_filter("drawtext"):
+        return None
+    body = "%{pts\\:hms}" if text is None else _drawtext_escape(text)
+    fontfile = font.replace(":", r"\:")  # the drive colon would end the option
+    return (
+        f"drawtext=fontfile='{fontfile}':text='{body}'"
+        f":fontsize={fontsize}:fontcolor=white:box=1:boxcolor=black@0.6:x=4:y=4"
+    )
 
 
 def update_manifest(

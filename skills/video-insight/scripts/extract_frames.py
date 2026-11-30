@@ -3,18 +3,25 @@
 
 Every image cell gets its exact timestamp recorded in JSON, taken from
 ffmpeg's own showinfo output, so no one has to infer "which second is this
-cell" from a grid position.
+cell" from a grid position. When ffmpeg has drawtext and a font is found, the
+same timestamp is burned into each cell (top-left); the JSON stays the source
+of truth and `time_labels: false` says the burn-in was skipped.
 
 Usage:
     python extract_frames.py <input> [--output-dir DIR] [--fps 1]
-        [--tile 4x2] [--scale-width 360]
-        [--strip-crop WxH+X+Y] [--strip-cells 60] [--no-strip]
+        [--tile 4x2] [--scale-width 360] [--long-edge 2000] [--no-labels]
+        [--strip-crop WxH+X+Y] [--strip-cols 2] [--strip-cells N] [--no-strip]
 
 Outputs:
     evidence/overview/overview_NN.jpg      tile mosaic (default 8 cells each)
-    evidence/subtitle-strip/strip_NN.jpg   vertical subtitle timeline
+    evidence/subtitle-strip/strip_NN.jpg   subtitle band grid (default 2 columns)
     data/frames_overview.json              per-image cell -> exact pts map
     data/frames_subtitle_strip.json        per-image cell -> exact pts map
+
+Both products keep their long edge within --long-edge (default 2000 px, where
+common image readers stop downscaling), so cells arrive at the resolution they
+were rendered at. The subtitle strip lays --strip-cols cells per row and fills
+the height with rows; --strip-cells overrides the auto-computed cells per image.
 
 Default subtitle strip crop is proportional to the 720x1280 finance template
 (y = 71.5% of height, h = 9.4% of height, full width); override with
@@ -32,14 +39,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import (  # noqa: E402
+    LONG_EDGE_DEFAULT,
     default_output_dir,
     fail_manifest,
+    find_font,
+    label_filter,
     run,
     update_manifest,
     write_json,
 )
 
 SHOWINFO_RE = re.compile(r"n:\s*(\d+)\s+pts:\s*\d+\s+pts_time:([\d.]+)")
+CROP_RE = re.compile(r"(\d+)x(\d+)\+(\d+)\+(\d+)")
 
 
 def parse_showinfo(stderr: str) -> dict[int, float]:
@@ -91,26 +102,55 @@ def parse_crop(spec: str) -> str:
     return ":".join(match.groups())
 
 
+def crop_rect(spec: str) -> tuple[int, int, int, int]:
+    """'WxH+X+Y' -> (w, h, x, y)."""
+    match = CROP_RE.fullmatch(spec.strip())
+    if not match:
+        raise ValueError(f"--strip-crop must look like 720x120+0+915, got: {spec}")
+    return tuple(int(group) for group in match.groups())  # type: ignore[return-value]
+
+
+def _even(value: float) -> int:
+    """Round to an even pixel count of at least 2 (yuv420p needs even edges)."""
+    rounded = max(2, int(round(value)))
+    return rounded - (rounded % 2)
+
+
+def strip_layout(
+    band_w: int, band_h: int, cols: int, long_edge: int, n_samples: int | None = None
+) -> tuple[int, int, int, int]:
+    """(cell_w, cell_h, rows, cells_per_image) for the subtitle strip.
+
+    Cells keep the band's aspect after scaling so `cols` of them fit the
+    long-edge budget; rows then fill the remaining height (at least one). With
+    n_samples (a short clip) rows stop at what the frames need, so no image is
+    mostly black padding.
+    """
+    cols = max(1, int(cols))
+    cell_w = _even(min(int(band_w), int(long_edge)) // cols)
+    cell_h = _even(band_h * cell_w / band_w)
+    rows = max(1, int(long_edge) // cell_h)
+    if n_samples:
+        rows = min(rows, math.ceil(n_samples / cols))
+    return cell_w, cell_h, rows, cols * rows
+
+
 def extract_tiles(
     input_path: Path,
     out_dir: Path,
     *,
     fps: float,
     tile: str,
-    scale_width: int,
-    extra_filter: str | None,
+    filters: list[str | None],
     subdir: str,
     stem: str,
 ) -> tuple[list[Path], dict[int, float]]:
-    """fps-sample -> (optional crop) -> scale -> showinfo -> tile. Returns images + frame timestamps."""
-    filters = [f"fps={fps}"]
-    if extra_filter:
-        filters.append(extra_filter)
-    if subdir == "overview":
-        filters.append(f"scale={scale_width}:-2:flags=lanczos")
-    filters.append("showinfo")
-    filters.append(f"tile={tile}")
-    graph = ",".join(filters)
+    """fps-sample -> the caller's filters (crop / scale / label) -> showinfo -> tile.
+
+    Returns the images and their per-frame timestamps."""
+    graph = ",".join(
+        [f"fps={fps}", *[item for item in filters if item], "showinfo", f"tile={tile}"]
+    )
     target = out_dir / "evidence" / subdir
     target.mkdir(parents=True, exist_ok=True)
     proc = run(
@@ -150,10 +190,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--fps", type=float, default=1.0, help="Sampling rate (default 1 = one frame per second)")
     parser.add_argument("--tile", default="4x2", help="Tile layout COLSxROWS (default 4x2)")
-    parser.add_argument("--scale-width", type=int, default=360, help="Cell width in the mosaic (default 360)")
+    parser.add_argument("--scale-width", type=int, default=360, help="Overview cell width in the mosaic (default 360)")
+    parser.add_argument("--long-edge", type=int, default=LONG_EDGE_DEFAULT,
+                        help="Max long edge in px for tiled images; strip rows are computed from it (default 2000)")
+    parser.add_argument("--no-labels", action="store_true",
+                        help="Skip burning timestamps into cells (the JSON keeps them)")
     parser.add_argument("--strip-crop", default=None,
                         help="Subtitle strip crop 'WxH+X+Y'; default = full width, y=71.5%%h, h=9.4%%h")
-    parser.add_argument("--strip-cells", type=int, default=60, help="Cells per strip image (default 60)")
+    parser.add_argument("--strip-cols", type=int, default=2,
+                        help="Subtitle strip cells per row; each cell is the band scaled to fit --long-edge (default 2)")
+    parser.add_argument("--strip-cells", type=int, default=None,
+                        help="Explicit cells per strip image; default = cols x rows computed from --long-edge")
     parser.add_argument("--no-strip", action="store_true", help="Skip the subtitle strip")
     args = parser.parse_args(argv)
 
@@ -174,16 +221,24 @@ def main(argv: list[str] | None = None) -> int:
         cells_per_image = cols * rows
         n_samples = math.ceil(duration * args.fps) if duration else None
 
+        font = None if args.no_labels else find_font()
+        overview_label = label_filter(font, 16)
+        labels_on = overview_label is not None
+
         images, stamps = extract_tiles(
             input_path, out_dir,
-            fps=args.fps, tile=args.tile, scale_width=args.scale_width,
-            extra_filter=None, subdir="overview", stem="overview",
+            fps=args.fps, tile=args.tile,
+            filters=[f"scale={args.scale_width}:-2:flags=lanczos", overview_label],
+            subdir="overview", stem="overview",
         )
         overview_manifest = {
             "input": str(input_path),
             "sampling": f"fps={args.fps} (round=near: cell content = source frame closest to t_exact)",
             "tile": args.tile,
             "scale_width": args.scale_width,
+            "time_labels": labels_on,
+            "label_note": ("each cell carries its sampling time in the top-left corner (the same value as t_exact, ±0.5s at fps=1)"
+                           if labels_on else "drawtext or a font is missing: read t_exact here, nothing is burned in"),
             "video": {"width": width, "height": height, "duration_s": duration},
             "expected_images": math.ceil(n_samples / cells_per_image) if n_samples else None,
             "images": cells_for(images, stamps, cells_per_image),
@@ -195,24 +250,40 @@ def main(argv: list[str] | None = None) -> int:
         write_json(overview_json, overview_manifest)
         outputs.append(overview_json)
 
+        strip_images: list[Path] = []
+        strip_grid: list[int] | None = None
         if not args.no_strip:
             if args.strip_crop:
                 crop = parse_crop(args.strip_crop)
+                band_w, band_h, _, _ = crop_rect(args.strip_crop)
             else:
-                y = int(height * 0.715)
-                h = int(height * 0.094)
-                crop = f"{width}:{h}:0:{y}"
+                band_h = int(height * 0.094)
+                band_w = width
+                crop = f"{width}:{band_h}:0:{int(height * 0.715)}"
+            cell_w, cell_h, strip_rows, cells_per_strip = strip_layout(
+                band_w, band_h, args.strip_cols, args.long_edge, n_samples
+            )
+            if args.strip_cells:
+                # Explicit count wins; rows follow from the column count.
+                cells_per_strip = max(1, args.strip_cells)
+                strip_rows = math.ceil(cells_per_strip / max(1, args.strip_cols))
+            strip_grid = [max(1, args.strip_cols), strip_rows]
+            strip_label = label_filter(font, max(9, min(18, round(cell_h * 0.3))))
             strip_images, strip_stamps = extract_tiles(
                 input_path, out_dir,
-                fps=args.fps, tile=f"1x{args.strip_cells}", scale_width=args.scale_width,
-                extra_filter=f"crop={crop}", subdir="subtitle-strip", stem="strip",
+                fps=args.fps, tile=f"{strip_grid[0]}x{strip_rows}",
+                filters=[f"crop={crop}", f"scale={cell_w}:{cell_h}:flags=lanczos", strip_label],
+                subdir="subtitle-strip", stem="strip",
             )
             strip_manifest = {
                 "input": str(input_path),
                 "sampling": f"fps={args.fps} (round=near: cell content = source frame closest to t_exact)",
                 "crop": crop,
-                "note": "each cell = one second of the subtitle band; read top-to-bottom",
-                "images": cells_for(strip_images, strip_stamps, args.strip_cells),
+                "grid": {"cols": strip_grid[0], "rows": strip_rows, "cell": [cell_w, cell_h]},
+                "long_edge": args.long_edge,
+                "time_labels": strip_label is not None,
+                "note": "each cell = one sampling interval of the subtitle band; row-major: left to right, then down",
+                "images": cells_for(strip_images, strip_stamps, cells_per_strip),
             }
             strip_json = data_dir / "frames_subtitle_strip.json"
             write_json(strip_json, strip_manifest)
@@ -224,13 +295,16 @@ def main(argv: list[str] | None = None) -> int:
             extra={
                 "overview_images": len(images),
                 "overview_expected": overview_manifest["expected_images"],
-                "strip_images": len(strip_images) if not args.no_strip else 0,
+                "strip_images": len(strip_images),
+                "time_labels": labels_on,
             },
         )
         print(json.dumps({
             "overview_images": len(images),
             "overview_expected": overview_manifest["expected_images"],
-            "strip_images": len(strip_images) if not args.no_strip else 0,
+            "strip_images": len(strip_images),
+            "strip_grid": strip_grid,
+            "time_labels": labels_on,
             "status": record["status"],
         }, ensure_ascii=False))
         return 0

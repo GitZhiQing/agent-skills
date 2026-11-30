@@ -208,7 +208,7 @@ description 是唯一的触发机制，改措辞后至少做一轮轻量校准�
 ### 7.3 代码型 skill 的最小验证
 
 - 每次改动至少跑 `--help` 冒烟（CLI）或 `python -m unittest discover`（有 `tests/` 的 skill）。
-- video-insight 的 164 条单测是基线；真实 API 用例在无 Key 时自动跳过，不得把跳过当通过。
+- video-insight 的 198 条单测是基线；真实 API 用例在无 Key 时自动跳过，不得把跳过当通过。
 - 质量门类检查（如 md2pdf canary S-3）按对应测试集执行，失败即阻塞交付。
 
 ## 8. 维护脚本

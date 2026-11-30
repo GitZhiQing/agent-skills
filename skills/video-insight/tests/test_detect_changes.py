@@ -73,5 +73,65 @@ class TestFindStills(unittest.TestCase):
         self.assertEqual(stills[0]["t_end"], 3.0)
 
 
+class TestGridEvents(unittest.TestCase):
+    """Per-cell differences on a tiny grid: bursts, their peak cell and zone."""
+
+    def setUp(self):
+        self.mod = load_module("detect_changes")
+
+    @staticmethod
+    def _raw(frames):
+        return b"".join(bytes(frame) for frame in frames)
+
+    def test_bursts_carry_peak_cell_and_zone(self):
+        quiet = [0] * 9
+        frames = [list(quiet) for _ in range(16)]
+        frames[1][7] = 20  # bottom-center (x=1, y=2) reaches the floor
+        frames[2][7] = 60  # 0.1 s later: same burst, brighter peak
+        frames[9][7] = 30  # 0.7 s after the burst ended: a new event
+        frames[15][0] = 40  # top-left, 0.6 s after that one
+        times = [index / 10 for index in range(16)]
+        events, spread = self.mod.grid_events(self._raw(frames), 3, 3, times,
+                                              floor=8, gap=0.5)
+        self.assertEqual([event["t"] for event in events], [0.1, 0.9, 1.5])
+        first = events[0]
+        self.assertEqual((first["strength"], first["t_peak"], first["t_end"]), (60, 0.2, 0.2))
+        self.assertEqual((first["cell"], first["zone"]), ([1, 2], "bottom-center"))
+        self.assertEqual(events[2]["zone"], "top-left")
+        self.assertEqual(spread, {"p50": 0, "p90": 40, "p99": 60})
+
+    def test_grain_below_floor_never_events(self):
+        frames = [[3, 5, 4, 2], [4, 6, 3, 1], [2, 7, 5, 3], [5, 4, 2, 6]] * 4
+        events, spread = self.mod.grid_events(self._raw(frames), 2, 2,
+                                              [i / 30 for i in range(16)], floor=8)
+        self.assertEqual(events, [])
+        self.assertEqual(spread["p90"], 7)
+
+    def test_frames_without_a_timestamp_are_skipped(self):
+        frames = [[0, 0, 0, 90], [0, 0, 0, 90]]
+        events, _ = self.mod.grid_events(self._raw(frames), 2, 2, [0.0], floor=8)
+        self.assertEqual([event["t"] for event in events], [0.0])
+
+
+class TestGridHelpers(unittest.TestCase):
+    def setUp(self):
+        self.mod = load_module("detect_changes")
+
+    def test_grid_dims_follow_the_frame(self):
+        self.assertEqual(self.mod.grid_dims(1080, 1920), (27, 48))
+        self.assertEqual(self.mod.grid_dims(1920, 1080), (48, 27))
+        self.assertEqual(self.mod.grid_dims(320, 240), (8, 6))
+
+    def test_zone_is_a_ninth_of_the_frame(self):
+        self.assertEqual(self.mod.zone_name(1, 2, 3, 3), "bottom-center")
+        self.assertEqual(self.mod.zone_name(2, 0, 3, 3), "top-right")
+        self.assertEqual(self.mod.zone_name(26, 47, 27, 48), "bottom-right")
+
+    def test_percentile_nearest_rank(self):
+        values = list(range(1, 101))
+        self.assertEqual([self.mod.percentile(values, p) for p in (50, 90, 99)], [50, 90, 99])
+        self.assertIsNone(self.mod.percentile([], 50))
+
+
 if __name__ == "__main__":
     unittest.main()

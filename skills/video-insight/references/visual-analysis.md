@@ -1,32 +1,41 @@
 # 画面分析手册 · 方法卡片与检查清单
 
-> 十一张方法卡片（S1–S11）覆盖从通览到取色的判断手法；检查清单是逐类画面元素的过法。
+> 十三张方法卡片（S1–S13）覆盖从通览到取色的判断手法；检查清单是逐类画面元素的过法。
 > 命令已封装进 scripts/，这里只讲**读什么、判断什么、坑在哪**。
+
+## 目录
+
+- 一、方法卡片：[S1 拼版总览](#s1-拼版总览extract_framespy--fps-1---tile-4x2) · [S2 字幕网格](#s2-字幕网格extract_framespysubtitle-strip) · [S3 帧差量化](#s3-帧差量化detect_changespy--changesjson-的-events--stills) · [S4 定帧回查](#s4-定帧回查grab_framespy---at) · [S5 局部放大](#s5-局部放大grab_framespy---crop----zoom-6) · [S6 亮度代理](#s6-面板亮度代理palettepy-的-mean_luma_0_255) · [S7 音频三层](#s7-音频三层检测audio_probepy--audiojson) · [S8 区域取色](#s8-区域取色palettepy---crop) · [S9 口径声明](#s9-口径声明) · [S10 证据归档](#s10-证据归档) · [S11 无口播文字卡](#s11-无口播文字卡screen_segmentspy--逐屏读文案) · [S12 网格差分](#s12-网格差分detect_changespy--changesjson-的-grid) · [S13 胶片条](#s13-胶片条grab_framespy---around-t)
+- 二、[画面元素检查清单](#二画面元素检查清单)
+- 三、[layout.json 口径](#三layoutjson-口径版式解剖)
+- 四、[常见陷阱](#四常见陷阱)
 
 ## 一、方法卡片
 
 ### S1 拼版总览（extract_frames.py --fps 1 --tile 4x2）
 - **读什么**：信息增长节奏（图表何时画满/何时开始重复）、模板复用痕迹（同系列视频版式是否一致）、大块留白与常驻元素。
-- **精度**：±0.5s。每格的精确时间戳在 data/frames_overview.json（t_exact 直接来自 ffmpeg showinfo）。
+- **时间**：每格左上角烧有采样时刻（`00:00:07.000` = 第 7 秒附近的那一帧，精度 ±0.5s），直接读格子，不用对照 JSON。只有报告 `time_labels: false`（宿主缺 drawtext 或字体）时才查 data/frames_overview.json 的 t_exact（直接来自 ffmpeg showinfo）。
 - **坑**：最后一张拼版可能有黑块填充（frame_index 超出实际帧数的 cell，t_exact 为 null）——不是视频黑屏。
 
-### S2 字幕时间轴长条（extract_frames.py，strip 图）
+### S2 字幕网格（extract_frames.py，subtitle-strip）
 - **读什么**：一次通读全片字幕轨。专抓四类硬伤：**漏字**（与 transcript.txt 逐句对照）、**孤字/孤词折行**（第二行只剩一两个字）、**挂时长**（同一字幕连续占了几格=几秒）、**关键词高亮不一致**。
+- **形态**：默认每行 2 格（`--strip-cols`），一格一秒，行数按读图上限（`--long-edge 2000`）反算；1080p 下每格 540px 宽、字幕字号约为源的一半，逐字核对可靠。格上时间标即秒数，按行从左到右读。
 - **方法**：以 transcript.srt 为字幕真值，逐格核对画面上实际显示的字；两者 diff 出的每个差异都是 P1 级问题。
-- **坑**：字幕条默认裁切按 720×1280 模板（y=71.5%H, h=9.4%H）；版式不同先看一张 keyframe 确认字幕位置，再 `--strip-crop` 重跑。
+- **坑**：字幕带默认裁切按 720×1280 模板（y=71.5%H, h=9.4%H）；版式不同先看一张 keyframe 确认字幕位置，再 `--strip-crop` 重跑。没有烧录字幕的视频用 `--no-strip`，不要去读它。
 
-### S3 帧差量化（detect_changes.py → changes.json）
+### S3 帧差量化（detect_changes.py → changes.json 的 events / stills）
 - **读什么**：events（画面何时动、峰值多大）对齐文案分段；stills（≥1s 静止期）暴露"口播在讲、画面不动"。
 - **判断**：变化密度（events_per_sec）前后对比；核心论点段落若落在最长静止期上，通常是 P0 问题。
-- **口径**：阈值 0.55 为参考会话标定值；换视频类型（如真人出镜、运镜多）可适当上调，报告中写明所用阈值。
+- **口径**：阈值 0.55 为参考会话标定值，算的是整帧亮度的平均差：带颗粒噪声的实拍画面会一直高于静止阈值，小标注出现又够不到事件阈值——这两种情况改看 S12 的网格事件。`stats` 的 p50/p90/p99 是整帧差值的分布，上调阈值前先看它。报告中写明所用阈值。
 
 ### S4 定帧回查（grab_frames.py --at）
 - **何时用**：对每个要下断言的时间点，落笔前必回查一次（证据纪律 R1）。
-- **读什么**：全分辨率核对拼版看不清的细节——标注形态、图例遮挡、CTA 元素、刻度压字。
+- **读什么**：全分辨率核对拼版看不清的细节——标注形态、图例遮挡、CTA 元素、刻度压字。超过读图上限的帧会被缩到上限（记录 `scale`）。
 
 ### S5 局部放大（grab_frames.py --crop ... --zoom 6）
 - **何时用**：字幕逐字、轴刻度、小数点、图例小字。文字用 `--flags neighbor`（像素锐利），照片用 lanczos。
 - **判断**：放大后仍读不清的，如实写"不可读"，这就是问题本身（如成交量刻度被量柱压住）。
+- **有效倍数**：读图端会把长边超过 2000px 的图缩小，记录里的 `effective_zoom` 才是真正到眼的倍数（720px 宽的裁剪区放大 6 倍，实际只有约 2.8 倍）。要更高倍数就裁更小的区域，不要加大 `--zoom`；stdout 出现 `zoom_clipped` 即是提示。
 
 ### S6 面板亮度代理（palette.py 的 mean_luma_0_255）
 - **读什么**：同一面板不同时刻的 mean_luma 对比——白底面板越空亮度越高，可量化"前 N 秒画面零增长"。
@@ -53,10 +62,11 @@ evidence/ 分类目录 + 报告末尾索引；索引格式：
 
 ```
 evidence/
-├─ overview/     overview_01.jpg        # 0–7s 逐秒拼版（t_exact 见 data/frames_overview.json）
-├─ subtitle-strip/ strip_01.jpg        # 全片字幕轨，一格一秒
+├─ overview/     overview_01.jpg        # 0–7s 逐秒拼版（格上时间标；t_exact 见 data/frames_overview.json）
+├─ subtitle-strip/ strip_01.jpg        # 全片字幕轨，两列网格，一格一秒
 ├─ keyframes/    2_16.5s.jpg           # 巨量圈选定型（断言出处）
 ├─ crops/        2_字幕_20.5s_720x90_x6.png  # 字幕放大，核对漏字
+├─ filmstrip/    ev_around_9.9s_5x2.jpg      # 9.9s 事件的胶片条（每格带绝对时间）
 ├─ ocr_frames/   seg_01_1s.png         # 无口播分支：每屏 OCR 用帧（screen_ocr.json 引用）
 └─ audio/        spectrogram_full.png  # 全片频谱
 ```
@@ -67,6 +77,16 @@ evidence/
 - **读不清**：crop+zoom 放大（`--flags neighbor`）；仍不清如实写"不可读"（证据纪律：画面文案表述映射）。
 - **OCR 回退**：自身无读图能力时改跑 screen_ocr.py（PADDLEOCR_ACCESS_TOKEN 接官方托管 API，或本地 paddleocr），读 data/screen_ocr.json 的逐屏文本+置信度组装文案稿，全程不碰图片。
 - **坑**：连续动画型（无静止期）自动落 uniform 兜底，时间精度降为"约"；粗筛发现画面其实是说话头/采访，是 ASR 漏检嫌疑——不硬切分支，先报告。
+
+### S12 网格差分（detect_changes.py → changes.json 的 grid）
+- **读什么**：帧先缩成约 40px 一格的灰度网格再逐格差分。颗粒噪声被平均掉，小到一行 34px 的标注出现也会点亮自己那一格——整帧 `events` 看不见的变化在这里。每个事件带 `t`（起始）、`t_end`、`strength`（峰值）、`cell` 与 `zone`（画面九宫格位置，如 `bottom-center`）。
+- **判断**：`zone` 在底部一行且强度中等 = 多半是字幕换行；中部图表区 = 标注/图形变化；多个区同时点亮 = 转场或切镜。先看 pipeline 报告的 `digest.grid.top`，再用 S13 逐个看是什么变化。
+- **口径**：`--grid-floor 8` 是合成片段上的参考值；对照 `grid.frame_strength` 的 p90——floor 应明显高于它，否则报的是画面自身的运动。事件铺满全片时先调 floor，再下结论。
+
+### S13 胶片条（grab_frames.py --around T）
+- **何时用**：要知道某个事件"是什么变化"（切镜 / 标注出现 / 字幕交叉淡入 / 运镜）时。T 前后各取几帧拼成一张图，每格左上角烧有自己的绝对时间。
+- **默认**：T−0.4s 到 T+1.4s 每 0.2s 一帧、5×2 拼图（`--before/--after/--step/--tile` 可调），产物在 evidence/filmstrip/，一条命令一张。
+- **判断**：变化前的最后一格与变化后的第一格之间的内容差异就是变化类型；中间格出现两套内容叠加 = 交叉淡入。拼图里看不清细节时，再对具体时刻定帧放大（S4/S5）。
 
 ## 二、画面元素检查清单
 
@@ -93,7 +113,8 @@ evidence/
 
 ## 四、常见陷阱
 
-1. **fps 偏移歧义**：一律以 data/frames_*.json 的 t_exact 为准，不靠心算"第几张是第几秒"。
+1. **fps 偏移歧义**：格子上的时间标就是采样时刻，直接读；`time_labels: false` 时以 data/frames_*.json 的 t_exact 为准，不靠心算"第几张是第几秒"。
 2. **拼版黑块**：见 S1，padding 不是内容。
 3. **音频-字幕先行/滞后误判**：字幕时间戳以 transcript.srt 为准；画面字幕出现时刻以帧差事件或定帧为准；两者差 >0.5s 才能写"滞后"。
 4. **转写稿不是字幕**：转写含口播全部文字，画面字幕可能删改（漏字类问题恰恰来自这里）。
+5. **放大倍数到不了眼里**：`--zoom 8` 在 720px 宽的裁剪区上只有约 2.8 倍生效（S5）；看 `effective_zoom`，不要看 `--zoom`。

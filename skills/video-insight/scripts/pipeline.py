@@ -12,6 +12,8 @@ evidence (mosaic frames, frame-diff, audio). The model keeps the HITL gates
 Usage (single input):
     python pipeline.py <input> --tier L1|L2 --output-dir DIR
         [--domain finance|education|tech|none] [--screen-mode frames|ocr]
+        [--hotwords "a,b"] [--long-edge 2000] [--tile 4x2] [--strip-cols 2]
+        [--strip-crop WxH+X+Y] [--no-strip]
 
 Usage (batch):
     python pipeline.py <input1> <input2> ... --tier L1|L2
@@ -109,6 +111,68 @@ def step_done(out_dir: Path, name: str) -> bool:
     if status is None:
         return False
     return status == "ok" or (name == "transcribe" and status == "no_speech")
+
+
+def transcribe_argv(video: Path, out_dir: Path, domain: str,
+                    hotwords: str | None = None) -> list[str]:
+    """transcribe.py arguments; hotwords are extra terms on top of the --domain preset."""
+    argv = [str(video), "--output-dir", str(out_dir), "--domain", domain]
+    if hotwords:
+        argv += ["--hotwords", hotwords]
+    return argv
+
+
+FRAME_OPTIONS = ("tile", "scale_width", "strip_cols", "strip_crop", "long_edge")
+
+
+def extract_argv(video: Path, out_dir: Path, fps: float | None = None,
+                 frame_options: dict | None = None) -> list[str]:
+    """extract_frames.py arguments: sampling rate plus the caller's image-shape options."""
+    options = frame_options or {}
+    argv = [str(video), "--output-dir", str(out_dir)]
+    if fps is not None:
+        argv += ["--fps", str(fps)]
+    for key in FRAME_OPTIONS:
+        if options.get(key) is not None:
+            argv += ["--" + key.replace("_", "-"), str(options[key])]
+    if options.get("no_strip"):
+        argv.append("--no-strip")
+    return argv
+
+
+def change_digest(out_dir: Path, top: int = 12) -> dict:
+    """Compact view of data/changes.json for the report: counts, longest stills,
+    the strongest grid events. Counts only — the file stays the way to see
+    every event."""
+    try:
+        doc = read_json(out_dir / "data" / "changes.json")
+    except Exception:
+        return {}
+    summary = doc.get("summary") or {}
+    grid = doc.get("grid") or {}
+    events = grid.get("events") or []
+    digest = {
+        "global": {
+            "n_events": summary.get("n_events"),
+            "events_per_sec": summary.get("events_per_sec"),
+            "longest_still_s": summary.get("longest_still_s"),
+        },
+        "grid": {
+            "n_events": len(events),
+            "frame_strength": grid.get("frame_strength"),
+            "top": [
+                {"t": event.get("t"), "strength": event.get("strength"), "zone": event.get("zone")}
+                for event in sorted(events, key=lambda e: -(e.get("strength") or 0))[:top]
+            ],
+        },
+    }
+    stills = sorted(doc.get("stills") or [], key=lambda s: -s.get("duration_s", 0))[:5]
+    if stills:
+        digest["global"]["longest_stills"] = [
+            {"t_start": still.get("t_start"), "duration_s": still.get("duration_s")}
+            for still in stills
+        ]
+    return digest
 
 
 def record_declaration(out_dir: Path, key: str, value: dict) -> None:
@@ -328,9 +392,13 @@ def _transcript_ready(out_dir: Path) -> bool:
 
 def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
             screen_mode: str, quiet: bool = False,
-            include_event_anchors: bool = False) -> tuple[dict | None, int, dict | None]:
+            include_event_anchors: bool = False,
+            frame_options: dict | None = None,
+            hotwords: str | None = None) -> tuple[dict | None, int, dict | None]:
     """Collect one input into out_dir.
 
+    frame_options (tile / scale_width / strip_cols / strip_crop / no_strip /
+    long_edge) shape the mosaic and strip images; hotwords are extra ASR terms.
     Returns (report, exit_code, error). Prints the final report (or the error
     payload) unless quiet=True, which the batch layer uses so only the batch
     summary reaches stdout.
@@ -395,8 +463,7 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
                 out_dir / "manifest.json")["scripts"]["transcribe"]
         else:
             transcribe_info = run_step(
-                "transcribe",
-                [str(video), "--output-dir", str(out_dir), "--domain", domain],
+                "transcribe", transcribe_argv(video, out_dir, domain, hotwords),
                 timeout=SLOW_STEP_TIMEOUT,
             )
             steps["transcribe"] = "ok"
@@ -425,7 +492,7 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
         })
         if not step_done(out_dir, "extract_frames"):
             run_step("extract_frames",
-                     [str(video), "--output-dir", str(out_dir), "--fps", "0.5"])
+                     extract_argv(video, out_dir, fps=0.5, frame_options=frame_options))
             steps["extract_frames"] = "ok"
         else:
             steps["extract_frames"] = "skipped"
@@ -464,6 +531,8 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
                     out_dir / "data" / "screen_segments.json")
                 grab_argv = [str(video), "--at", join_grab_ats(segments),
                              "--label", "screen", "--output-dir", str(out_dir)]
+                if (frame_options or {}).get("long_edge") is not None:
+                    grab_argv += ["--long-edge", str(frame_options["long_edge"])]
                 if include_event_anchors:
                     at_list, anchor_info = merge_event_anchors(segments_doc)
                     grab_argv[grab_argv.index("--at") + 1] = at_list
@@ -490,8 +559,7 @@ def collect(input_arg: str, out_dir: Path, tier: str, domain: str,
             return None, 1, error
         if branch == "voiced":
             if not step_done(out_dir, "extract_frames"):
-                run_step("extract_frames",
-                         [str(video), "--output-dir", str(out_dir)])
+                run_step("extract_frames", extract_argv(video, out_dir, frame_options=frame_options))
                 steps["extract_frames"] = "ok"
             else:
                 steps["extract_frames"] = "skipped"
@@ -586,7 +654,7 @@ def _final_report(out_dir: Path, tier: str, branch: str, screen_mode: str,
         if branch == "no_speech":
             notes.append("L2 通览复用 b1 拼版（0.5 fps）；音频证据见 steps.audio_probe（无音轨时为 skipped_no_audio_track）")
 
-    return {
+    report = {
         "tier": tier,
         "branch": branch,
         "screen_mode": screen_mode if branch == "no_speech" else None,
@@ -597,6 +665,10 @@ def _final_report(out_dir: Path, tier: str, branch: str, screen_mode: str,
         "ai_next": ai_next,
         "notes": notes,
     }
+    digest = change_digest(out_dir)
+    if digest:
+        report["digest"] = digest
+    return report
 
 
 def assign_slugs(inputs: list[str]) -> list[tuple[str, str, Path]]:
@@ -625,13 +697,16 @@ def read_batch_file(path: Path) -> list[str]:
 
 
 def _batch_item(item: str, out_dir: Path, tier: str, domain: str,
-                screen_mode: str, include_event_anchors: bool = False) -> dict:
+                screen_mode: str, include_event_anchors: bool = False,
+                frame_options: dict | None = None,
+                hotwords: str | None = None) -> dict:
     """Run one batch item and flatten its outcome into a summary entry."""
     entry: dict = {"input": item, "output_dir": str(out_dir)}
     try:
         report, code, error = collect(item, out_dir, tier, domain,
                                       screen_mode, quiet=True,
-                                      include_event_anchors=include_event_anchors)
+                                      include_event_anchors=include_event_anchors,
+                                      frame_options=frame_options, hotwords=hotwords)
     except StepFailure as failure:
         entry.update({
             "status": "failed",
@@ -651,6 +726,7 @@ def _batch_item(item: str, out_dir: Path, tier: str, domain: str,
         "steps": report["steps"],
         "stats": report["stats"],
         "ready": report["ready"],
+        "digest": report.get("digest"),
         "ai_next": report["ai_next"],
         "notes": report["notes"],
     })
@@ -659,7 +735,9 @@ def _batch_item(item: str, out_dir: Path, tier: str, domain: str,
 
 def run_batch(inputs: list[str], batch_root: Path, tier: str, domain: str,
               screen_mode: str, jobs: int,
-              include_event_anchors: bool = False) -> tuple[dict, int]:
+              include_event_anchors: bool = False,
+              frame_options: dict | None = None,
+              hotwords: str | None = None) -> tuple[dict, int]:
     """Collect every input under batch_root/<slug>/; one summary at the end."""
     batch_root.mkdir(parents=True, exist_ok=True)
     items = [(item, slug, batch_root / out_name)
@@ -671,12 +749,13 @@ def run_batch(inputs: list[str], batch_root: Path, tier: str, domain: str,
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             entries = list(pool.map(
                 lambda triple: _batch_item(triple[0], triple[2], tier, domain,
-                                           screen_mode, include_event_anchors),
+                                           screen_mode, include_event_anchors,
+                                           frame_options, hotwords),
                 items,
             ))
     else:
         entries = [_batch_item(item, out_dir, tier, domain, screen_mode,
-                               include_event_anchors)
+                               include_event_anchors, frame_options, hotwords)
                    for item, _, out_dir in items]
 
     for (item, slug, _), entry in zip(items, entries):
@@ -737,6 +816,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jobs", type=int, default=1,
                         help="Batch concurrency (default 1 = serial; ASR "
                              "quota-friendly). Ignored for single input")
+    parser.add_argument("--hotwords", default=None,
+                        help="Extra comma-separated ASR hotwords on top of --domain "
+                             "(names from the title, the user's brief, earlier passes)")
+    parser.add_argument("--tile", default=None,
+                        help="Overview mosaic layout COLSxROWS forwarded to extract_frames "
+                             "(default 4x2)")
+    parser.add_argument("--scale-width", type=int, default=None,
+                        help="Overview cell width forwarded to extract_frames (default 360)")
+    parser.add_argument("--strip-cols", type=int, default=None,
+                        help="Subtitle strip cells per row (default 2)")
+    parser.add_argument("--strip-crop", default=None,
+                        help="Subtitle strip crop WxH+X+Y when the band is not the default one")
+    parser.add_argument("--no-strip", action="store_true",
+                        help="Skip the subtitle strip (no burned-in subtitles)")
+    parser.add_argument("--long-edge", type=int, default=None,
+                        help="Max long edge in px for evidence images (default 2000)")
     args = parser.parse_args(argv)
 
     inputs = list(args.inputs)
@@ -749,6 +844,17 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"error": "--jobs must be >= 1"}, ensure_ascii=False))
         return 1
 
+    frame_options = {
+        key: value for key, value in {
+            "tile": args.tile,
+            "scale_width": args.scale_width,
+            "strip_cols": args.strip_cols,
+            "strip_crop": args.strip_crop,
+            "long_edge": args.long_edge,
+            "no_strip": args.no_strip or None,
+        }.items() if value is not None
+    }
+
     if len(inputs) == 1 and not args.batch:
         out_dir = (
             Path(args.output_dir).expanduser().resolve()
@@ -759,7 +865,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             _, code, _ = collect(inputs[0], out_dir, args.tier, args.domain,
                                  args.screen_mode,
-                                 include_event_anchors=args.include_event_anchors)
+                                 include_event_anchors=args.include_event_anchors,
+                                 frame_options=frame_options, hotwords=args.hotwords)
         except StepFailure as failure:
             print(json.dumps({
                 "failed_step": failure.step,
@@ -778,7 +885,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     _, code = run_batch(inputs, batch_root, args.tier, args.domain,
                         args.screen_mode, args.jobs,
-                        args.include_event_anchors)
+                        args.include_event_anchors,
+                        frame_options=frame_options, hotwords=args.hotwords)
     return code
 
 

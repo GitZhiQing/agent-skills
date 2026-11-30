@@ -20,7 +20,7 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
-from _common import get_config  # noqa: E402
+from _common import find_font, get_config, has_filter  # noqa: E402
 
 # L2 needs these filters; missing ones are warnings (L1 still works) but
 # anything in CORE_FILTERS missing means the pipeline is broken.
@@ -94,6 +94,15 @@ def _ocr_fallback_report() -> dict:
     return info
 
 
+def _labels_report() -> dict:
+    """Burned-in time labels on mosaics / strips / filmstrips need drawtext and
+    a font; without them the images still come out and the JSON keeps the
+    timestamps, so this is a warn-level fact for the confirmation gate."""
+    font = find_font()
+    return {"drawtext": has_filter("drawtext"), "font": font,
+            "usable": bool(font) and has_filter("drawtext")}
+
+
 def check(workdir: str = ".") -> dict:
     report: dict = {"ok": True, "missing": [], "warn": []}
 
@@ -158,6 +167,14 @@ def check(workdir: str = ".") -> dict:
             "OCR 回退弱可用：设置 PADDLEOCR_ACCESS_TOKEN（星河社区访问令牌页免费获取，"
             "接官方托管 API）或本地安装 paddleocr 后，无读图能力的 agent 才能对无口播视频提取画面文案；"
             "多模态 agent 不受影响"
+        )
+
+    labels = _labels_report()
+    report["labels"] = labels
+    if not labels["usable"]:
+        report["warn"].append(
+            "时间标弱可用：ffmpeg 缺 drawtext 或找不到系统字体，拼版 / 字幕条 / 胶片条不带烧入时间；"
+            "图片照常产出，时间以 data/frames_*.json 的 t_exact 为准"
         )
 
     try:

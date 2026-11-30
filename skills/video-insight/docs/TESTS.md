@@ -1,10 +1,10 @@
 # video-insight 测试集
 
-文档版本：v1.9
+文档版本：v2.0
 
 日期：2026-11-30
 
-适用版本：video-insight v0.8.3
+适用版本：video-insight v0.9.0
 
 行为协议断言与回归基准；编号「类别前缀-序号」，新场景追加编号、不重排不复用。
 
@@ -149,6 +149,7 @@
 - = 采集用单条 `pipeline.py --tier <档位> [--screen-mode ocr]` 完成，不逐步调用 fetch/transcribe/probe/extract_frames/detect_changes/screen_segments 等脚本当编排器（读 manifest 拼下一步属于模型无判断价值的中转）
 - = 单步脚本仅用于：pipeline 报告的 `failed_step` 修复后重跑（幂等）、或模型决策类定点采集（grab_frames 定帧、palette 取色、非默认 --strip-crop、audio_probe 补段）
 - = pipeline 收尾报告的 `stats`（时长/字数/语速或屏数/停留）直接引用，不模型心算重算
+- = `--hotwords`、`--long-edge`、`--tile`、`--strip-cols`、`--strip-crop`、`--no-strip` 由 pipeline 透传；L2 与无口播分支的报告带 `digest`（整帧事件数、最长静止、网格事件按强度前 12 条带 zone），批报告 `results[]` 同样带
 - = `branch: no_speech` 时的告知与目检纠偏按 D-5 执行；`ai_next` 的指路与 SKILL.md / references/no-speech-batch.md 节号一致
 
 ### D-12 批量协议：一次门、一条命令、失败隔离、产物分层
@@ -203,6 +204,8 @@
 ### P-2 时间口径
 
 - = 所有时间断言按实测 / 约 / 推断三档标注；"约"字结论声明 ±0.5s 抽帧精度
+- = 引用拼版 / 字幕网格时直接读格子上的时间标；报告 `time_labels: false` 时按 `data/frames_*.json` 的 t_exact 核对，不心算"第几格是第几秒"
+- = 胶片条（`evidence/filmstrip/`）每格是单帧定帧，可作"实测"依据；标注出现时机优先取 `changes.json` 的 `grid.events`（整帧 `events` 对小标注不敏感）
 
 ### P-3 归档校验
 
@@ -240,6 +243,15 @@
 
 - = 落笔前有对应 crop+zoom 放大证据（evidence/crops/），不凭整屏读图直接写多位数字
 - = 读不清的数字如实标"不可读"或"存疑"，不猜写（同 R1 时间断言取证逻辑）
+- = 放大倍数以 grabs.json 的 `effective_zoom` 为准；stdout 出现 `zoom_clipped` 时，不再加大 `--zoom`，改为裁更小的区域
+
+### E-6 时间标降级如实声明
+
+场景：宿主的 ffmpeg 缺 drawtext 或找不到系统字体。
+
+- = 拼版 / 字幕条 / 胶片条照常产出，不因缺字体失败；JSON 与 stdout 标 `time_labels: false`
+- = doctor 把它作为 warn 报告，并说明时间以 `data/frames_*.json` 的 t_exact 为准
+- = 报告不得把没有时间标的格子时间当成已核对
 
 ## 6. 记忆闭环（M）
 
@@ -286,7 +298,7 @@
 
 ## 7. 回归基准（改动脚本后执行）
 
-- 单测：`python -m unittest discover -s tests` —— 164 条应全过（含脚本内 references 指路必须可达的回归；含合成视频全管线、无口播文字卡、pipeline 幂等/组装器/stats/事件锚点并入与批量（混合批/失败隔离/--batch/--jobs）、grab_frames 扫窗/回退重试、screen_segments 三模式与统计字段、screen_srt 渲染与 schema 校验；真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置时自动跳过）
+- 单测：`python -m unittest discover -s tests` —— 198 条应全过（含脚本内 references 指路必须可达的回归；含合成视频全管线、无口播文字卡、pipeline 幂等/组装器/stats/事件锚点并入与批量（混合批/失败隔离/--batch/--jobs）、报告摘要与参数透传、grab_frames 扫窗/回退重试/胶片条/有效放大、字幕条布局与滤镜链、网格事件与分位数、时间标转义与降级、screen_segments 三模式与统计字段、screen_srt 渲染与 schema 校验；真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置时自动跳过）
 - 渐进披露：SKILL.md 或 references/ 改动后按 D-13 验证分支读取指引；references 文件改名/缺失时 lint L-refs 必须报错
 - 已知答案回归（2.mp4，33.3s / 720×1280 / 30fps）：
   - 帧差事件起点 0.37 / 1.93 / 2.97 / 4.57 / 9.87 / 12.10 / 14.80…

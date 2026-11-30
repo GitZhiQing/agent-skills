@@ -103,6 +103,22 @@ class TestHelpers(unittest.TestCase):
                          if not (ROOT_SCRIPTS.parent / "references" / name).exists())
         self.assertEqual(missing, [])
 
+    def test_transcribe_argv_adds_hotwords_only_when_given(self):
+        base = ["v.mp4", "--output-dir", "out", "--domain", "none"]
+        self.assertEqual(pipeline.transcribe_argv(Path("v.mp4"), Path("out"), "none"), base)
+        self.assertEqual(pipeline.transcribe_argv(Path("v.mp4"), Path("out"), "none", "筹码峰,诱多"),
+                         base + ["--hotwords", "筹码峰,诱多"])
+
+    def test_extract_argv_passes_only_the_given_shape_options(self):
+        self.assertEqual(pipeline.extract_argv(Path("v.mp4"), Path("out")),
+                         ["v.mp4", "--output-dir", "out"])
+        self.assertEqual(
+            pipeline.extract_argv(Path("v.mp4"), Path("out"), fps=0.5,
+                                  frame_options={"strip_cols": 3, "long_edge": 1600,
+                                                 "no_strip": True}),
+            ["v.mp4", "--output-dir", "out", "--fps", "0.5", "--strip-cols", "3",
+             "--long-edge", "1600", "--no-strip"])
+
 
 class TestAssembleScreenTranscript(unittest.TestCase):
     def setUp(self):
@@ -273,6 +289,40 @@ class TestStats(unittest.TestCase):
             self.assertNotIn(key, stats)
 
 
+class TestChangeDigest(unittest.TestCase):
+    """The report carries counts and the strongest grid events, not the raw file."""
+
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.out = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_no_changes_file_means_no_digest(self):
+        self.assertEqual(pipeline.change_digest(self.out), {})
+        report = pipeline._final_report(self.out, "L1", "voiced", "frames", {},
+                                        Path("v.mp4"), None, None)
+        self.assertNotIn("digest", report)
+
+    def test_digest_summarises_changes_and_reaches_the_report(self):
+        write_json(self.out / "data" / "changes.json", {
+            "summary": {"n_events": 3, "events_per_sec": 0.25, "longest_still_s": 4.0},
+            "stills": [{"t_start": 1.0, "duration_s": 2.1}, {"t_start": 8.0, "duration_s": 4.0}],
+            "grid": {"frame_strength": {"p50": 0, "p90": 0, "p99": 90},
+                     "events": [{"t": 1.9, "strength": 90, "zone": "middle-left"},
+                                {"t": 7.5, "strength": 28, "zone": "middle-left"}]},
+        })
+        digest = pipeline.change_digest(self.out)
+        self.assertEqual(digest["global"]["n_events"], 3)
+        self.assertEqual(digest["global"]["longest_stills"][0], {"t_start": 8.0, "duration_s": 4.0})
+        self.assertEqual(digest["grid"]["n_events"], 2)
+        self.assertEqual(digest["grid"]["top"][0], {"t": 1.9, "strength": 90, "zone": "middle-left"})
+        report = pipeline._final_report(self.out, "L2", "voiced", "frames", {},
+                                        Path("v.mp4"), None, None)
+        self.assertEqual(report["digest"], digest)
+
+
 def run_pipeline(*argv, timeout=600):
     return subprocess.run(
         [sys.executable, str(ROOT_SCRIPTS / "pipeline.py"), *argv],
@@ -391,6 +441,9 @@ class TestPipelineL2(unittest.TestCase):
         self.assertEqual(report["stats"]["chars"], 4)
         self.assertTrue((self.out / "data" / "audio.json").exists())
         self.assertTrue(any("拼版检查点" in n for n in report["ai_next"]))
+        # testsrc2 changes every frame: the digest carries grid events, not just a path
+        self.assertGreaterEqual(report["digest"]["grid"]["n_events"], 1)
+        self.assertTrue(report["digest"]["grid"]["top"][0]["zone"])
 
 
 @unittest.skipUnless(
@@ -532,6 +585,8 @@ class TestPipelineBatch(unittest.TestCase):
         self.assertEqual(by_slug["given"]["stats"]["chars"], 8)
         self.assertEqual(by_slug["textcards"]["branch"], "no_speech")
         self.assertEqual(by_slug["textcards"]["stats"]["n_screens"], 3)
+        # per-item digests reach the batch report too (two card switches at least)
+        self.assertGreaterEqual(by_slug["textcards"]["digest"]["grid"]["n_events"], 2)
         # per-item archives are isolated under <batch-root>/<slug>/
         self.assertTrue((self.batch_root / "given" / "transcript.srt").exists())
         self.assertTrue((self.batch_root / "textcards" / "manifest.json").exists())
