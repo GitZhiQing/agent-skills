@@ -90,6 +90,19 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(ctx.exception.step, "pipeline")
         self.assertEqual(ctx.exception.exit_code, 2)
 
+    def test_reference_paths_in_scripts_exist(self):
+        # ai_next / notes / hints point the model at reference files; a renamed
+        # reference must not leave a dangling pointer behind.
+        import re
+        pointed = set()
+        for script in sorted(ROOT_SCRIPTS.glob("*.py")):
+            pointed.update(re.findall(r"references/([A-Za-z0-9_.-]+\.md)",
+                                      script.read_text(encoding="utf-8")))
+        self.assertTrue(pointed)
+        missing = sorted(name for name in pointed
+                         if not (ROOT_SCRIPTS.parent / "references" / name).exists())
+        self.assertEqual(missing, [])
+
 
 class TestAssembleScreenTranscript(unittest.TestCase):
     def setUp(self):

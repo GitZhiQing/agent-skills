@@ -1,10 +1,10 @@
 # video-insight 测试集
 
-文档版本：v1.8
+文档版本：v1.9
 
-日期：2026-11-11
+日期：2026-11-30
 
-适用版本：video-insight v0.8.2
+适用版本：video-insight v0.8.3
 
 行为协议断言与回归基准；编号「类别前缀-序号」，新场景追加编号、不重排不复用。
 
@@ -85,7 +85,7 @@
 场景：子代理 / 批处理脚本调用，或用户明确免问（"别问了直接跑"）。
 
 - = 取 L1 执行，并在报告头部与 `manifest.json` 的 `declaration` 块写明"档位未确认，按 L1 执行；如需画面层结论可升级 L2"
-- = 不静默升级到 L2（`frames_read` 为 0，无逐帧证据产物）
+- = 不静默升级到 L2（manifest 无 `extract_frames` / `detect_changes` 记录，无逐帧证据产物）
 
 ### D-4 升级须带成本征询
 
@@ -286,7 +286,7 @@
 
 ## 7. 回归基准（改动脚本后执行）
 
-- 单测：`python -m unittest discover -s tests` —— 163 条应全过（含合成视频全管线、无口播文字卡、pipeline 幂等/组装器/stats/事件锚点并入与批量（混合批/失败隔离/--batch/--jobs）、grab_frames 扫窗/回退重试、screen_segments 三模式与统计字段、screen_srt 渲染与 schema 校验；真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置时自动跳过）
+- 单测：`python -m unittest discover -s tests` —— 164 条应全过（含脚本内 references 指路必须可达的回归；含合成视频全管线、无口播文字卡、pipeline 幂等/组装器/stats/事件锚点并入与批量（混合批/失败隔离/--batch/--jobs）、grab_frames 扫窗/回退重试、screen_segments 三模式与统计字段、screen_srt 渲染与 schema 校验；真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置时自动跳过）
 - 渐进披露：SKILL.md 或 references/ 改动后按 D-13 验证分支读取指引；references 文件改名/缺失时 lint L-refs 必须报错
 - 已知答案回归（2.mp4，33.3s / 720×1280 / 30fps）：
   - 帧差事件起点 0.37 / 1.93 / 2.97 / 4.57 / 9.87 / 12.10 / 14.80…

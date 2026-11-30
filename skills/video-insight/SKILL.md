@@ -9,7 +9,7 @@ description: >-
 license: MIT
 compatibility: 需要 Python 3.9+ 与 ffmpeg/ffprobe；B站链接下载需 yt-dlp（或 uvx）；转写内置火山引擎 Seed ASR 托管 API（纯标准库直连），设 VOLC_BIGMODEL_API_KEY 为环境变量或复制 .env.example 为 .env（无口播分支 / 已有转写稿 / L2 不需要）；OCR 回退（无读图能力时）设 PADDLEOCR_ACCESS_TOKEN 接官方托管 API，或本地安装 paddleocr
 metadata:
-  version: 0.8.2
+  version: 0.8.3
   category: media
 ---
 
@@ -87,7 +87,7 @@ metadata:
 
 1. **术语校对**：对照热词表与领域常识逐句核对，产出 01-转写校对.md（改了哪些词、为什么）；无口播形态改为 01-画面文案稿.md（逐屏文案 + 可读度标注 + 合并记录，模板见 references/output-template.md）。
 2. **语义分段**：按话题/悬念/转折切段，标注每段时间码（无口播形态按文案屏分段）。
-3. **口播数据**：时长/字数/语速直接引用 pipeline 报告 `stats`（不心算）；停顿分布（有音频时用 data/audio.json）；无口播形态改为屏数、每屏字数、每屏停留时长（t_end−t_start，实测——`stats.dwell_s` 已给出）。
+3. **口播数据**：时长/字数/语速直接引用 pipeline 报告 `stats`（不心算）；停顿分布（L1 默认不采音频，需要时单步跑 `audio_probe.py` 后读 data/audio.json）；无口播形态改为屏数、每屏字数、每屏停留时长（t_end−t_start，实测——`stats.dwell_s` 已给出）。
 4. **逻辑骨架**：钩子→展开→结论→CTA 各在第几秒、占比多少；话术模板是什么（对仗、设问、二选一……）。
 5. **主张与准确性核查**：逐个主张标注 属实/存疑/违规（金融类必查合规：承诺收益、确定性结论、诱导开户）。
 6. 按 `references/output-template.md` 的 L1 骨架写 02-内容分析.md。

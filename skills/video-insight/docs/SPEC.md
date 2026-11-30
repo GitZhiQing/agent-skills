@@ -3,7 +3,7 @@
 > 本文是 video-insight 技能的当前设计规格：定位、档位、流程、结构、决策理由、输出契约与验证方式。
 > 行为约束见 `references/evidence-discipline.md`，画面方法见 `references/visual-analysis.md`，报告骨架见 `references/output-template.md`，无口播与批量分支见 `references/no-speech-batch.md`；对外接口以 `SKILL.md` 为准。
 
-| 文档版本 | v1.0 | 日期 | 2026-11-11 | 实现版本 | video-insight v0.8.2 |
+| 文档版本 | v1.0 | 日期 | 2026-11-30 | 实现版本 | video-insight v0.8.3 |
 | --- | --- | --- | --- | --- | --- |
 
 ## 1. 定位与边界
@@ -114,7 +114,7 @@ video-insight/
 ├─ references/              无口播与批量 / 输出模板 / 证据纪律 / 画面分析手册（按需加载）
 ├─ .claude-plugin/
 │   └─ plugin.json          Claude Code plugin 元数据
-└─ tests/                   163 条单测（合成视频全管线 / 无口播文字卡 / pipeline 幂等/组装器/批量/锚点并入 / 分段模式 / SRT 渲染；fixtures/ 含微动画分段 fixture）
+└─ tests/                   164 条单测（合成视频全管线 / 无口播文字卡 / pipeline 幂等/组装器/批量/锚点并入 / 分段模式 / SRT 渲染；fixtures/ 含微动画分段 fixture）
 ```
 
 ## 5. 关键设计决策
@@ -195,7 +195,7 @@ video-insight/
 
 | 手段 | 内容 |
 | --- | --- |
-| 单测 | `python -m unittest discover -s tests`：163 条（解析函数与各脚本单元 + 合成视频全管线集成 + 无口播文字卡集成 + pipeline 幂等/组装器/stats/批量/事件锚点并入 + 分段三模式与统计字段 + SRT 渲染与 schema 校验 + 微动画 fixture 三断言；真实托管 API 用例设 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN` 后才会执行，否则跳过） |
+| 单测 | `python -m unittest discover -s tests`：164 条（解析函数与各脚本单元 + 合成视频全管线集成 + 无口播文字卡集成 + pipeline 幂等/组装器/stats/批量/事件锚点并入 + 分段三模式与统计字段 + SRT 渲染与 schema 校验 + 微动画 fixture 三断言；真实托管 API 用例设 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN` 后才会执行，否则跳过） |
 | 确认门走查 | 改动 SKILL.md §0 / §2 / §4 或 references/no-speech-batch.md 后，对照测试集 D-1~D-12 逐条桌面推演新措辞（断言关键词均能在 SKILL.md 中锚定） |
 | 经验闭环走查 | 改动 SKILL.md 检索/写回措辞或 memory 结构后，对照测试集 M-1~M-6 逐条桌面推演（三个检索入口、写回三问、反规范、毕业条件） |
 | pipeline 回归 | 无口播合成文字卡（无音轨）：pipeline `--tier L1 --screen-mode frames` 一次跑通（branch=no_speech、keyframes 每屏一帧、declaration.no_speech_switch）；复跑全 skipped（幂等）；预置 transcript.srt 的 voiced 合成视频跑 `--tier L2`（基础证据齐全、audio_probe ok；无音轨时 skipped_no_audio_track）；混合批（转写稿 + 文字卡 + 失败条目）一条命令出批报告（失败隔离、batch-report.json 落盘、`--batch` 清单与 `--jobs 2` 并发） |
