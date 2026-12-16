@@ -28,7 +28,7 @@
 | `bin/`、`scripts/`、`pyproject.toml` | 代码 skill；纯提示词 skill 可含可选辅助脚本 | 位置无关启动器、实现脚本、依赖声明；形态见 §2.2。纯提示词 skill 的可选后处理脚本（如 deep-research 的 HTML 渲染器）用 PEP 723 单文件 + `scripts/`，核心路径仍无运行时 |
 | `docs/` 其他文档（研究/灵感文档等） | 自由 | 建议在本地台账明细"文档"行登记 |
 
-判定示例：theme-commit（纯提示词，但 4 步协议可断言）→ SKILL.md + README.md + docs/TESTS.md + references/；ddgs-web-access（CLI）→ 全套；deep-research（纯提示词核心 + 可选渲染脚本、协议复杂）→ SKILL.md + README.md + docs/TESTS.md + docs/SPEC.md + references/ + scripts/ + assets/ + tests/。
+判定示例：theme-commit（纯提示词，但 4 步协议可断言）→ SKILL.md + README.md + docs/TESTS.md + docs/SPEC.md；ddgs-web-access（CLI）→ 全套；deep-research（纯提示词核心 + 可选渲染脚本、协议复杂）→ SKILL.md + README.md + docs/TESTS.md + docs/SPEC.md + references/ + scripts/ + assets/ + tests/。
 
 **文档命名**：文件名用英文短名（kebab-case），正文标题保持中文。
 
