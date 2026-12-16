@@ -202,6 +202,7 @@ class Scanner:
         self._priority: Dict[str, int] = {}
         self.errors: List[Dict[str, str]] = []
         self.notes: List[str] = []
+        self.omitted_entries = 0
         self.started = time.monotonic()
         self.deadline = (
             self.started + options.max_seconds if options.max_seconds and options.max_seconds > 0 else None
@@ -266,7 +267,7 @@ class Scanner:
             stats=self.stats,
             entries=entries,
             notes=self.notes,
-            omitted_entries=0,
+            omitted_entries=self.omitted_entries,
             rules_version=str(self.rules_data.get("updated", "")),
             errors=list(self.errors),
         )
@@ -605,6 +606,7 @@ class Scanner:
             partial=bool(stats and stats.partial),
             size_known=stats is not None,
             mtime=self._mtime(path),
+            ctime=self._ctime(path),
             rule_id=str(rule.get("id", "")),
             title=str(rule.get("title", "")),
             category=str(rule.get("category", "其他")),
@@ -647,6 +649,7 @@ class Scanner:
             partial=bool(stats and stats.partial),
             size_known=stats is not None,
             mtime=self._mtime(path),
+            ctime=self._ctime(path),
             rule_id=None,
             title=str(cls.get("title", "")),
             category=str(cls.get("category", "其他")),
@@ -754,6 +757,9 @@ class Scanner:
         key = normalize(entry.path)
         existing = self.entries.get(key)
         if existing is None:
+            if len(self.entries) >= self.options.max_entries:
+                self.omitted_entries += 1
+                return
             self.entries[key] = entry
             self._priority[key] = priority
             return
@@ -1010,6 +1016,12 @@ class Scanner:
         except OSError:
             return None
 
+    def _ctime(self, path: str) -> Optional[str]:
+        try:
+            return iso_from_timestamp(os.stat(fs_path(path), follow_symlinks=False).st_ctime)
+        except OSError:
+            return None
+
     def _deadline_reached(self) -> bool:
         if self.deadline is None:
             return False
@@ -1155,6 +1167,10 @@ class Scanner:
             self.notes.append("报告中的符号链接/目录联接未被跟随，也不会被选为删除项。")
         if self.options.exclude:
             self.notes.append("已按 --exclude 排除部分路径；排除项不出现在报告中。")
+        if self.omitted_entries:
+            self.notes.append(
+                f"已达到 --max-entries 上限，省略 {self.omitted_entries} 个较小或后发现的条目。"
+            )
         self.notes.append(
             "大小为逻辑大小，硬链接、压缩、稀疏文件与资源管理器显示可能不同。"
         )

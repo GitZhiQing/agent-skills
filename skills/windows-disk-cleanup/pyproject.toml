@@ -1,7 +1,7 @@
 [project]
 name = "windows-disk-cleanup"
-version = "0.9.0"
-description = "Scan Windows drives/folders, produce an offline HTML selection report, and delete only user-confirmed items"
+version = "1.0.0"
+description = "Scan Windows drives, inspect evidence, approve exact paths, and recycle confirmed items with immutable audit"
 requires-python = ">=3.9"
 dependencies = []
 

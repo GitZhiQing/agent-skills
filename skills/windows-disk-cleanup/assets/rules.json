@@ -919,7 +919,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Temp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "当前用户与各程序写入的临时文件；关闭程序后大部分可删除。",
       "action": "关闭常用程序后清理；被占用的文件会自动跳过。",
       "risk": "正在运行的程序可能依赖其中文件；删除中的临时文件可能导致个别程序报错。"
@@ -945,7 +945,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\CrashDumps" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "应用程序崩溃时生成的转储文件。",
       "action": "不排查崩溃问题时可删。",
       "risk": "删除后无法分析对应崩溃。"
@@ -958,7 +958,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Microsoft\\Windows\\WER" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "当前用户的 Windows 错误报告队列与存档。",
       "action": "可清理。",
       "risk": "删除后无法回溯对应错误报告。"
@@ -971,7 +971,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Microsoft\\Windows\\Explorer" },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Windows 资源管理器的缩略图、图标与视图缓存。",
       "action": "可清理；资源管理器会重建，文件夹视图设置可能重置。",
       "risk": "首次打开图片/视频较多的文件夹会稍慢，视图设置可能恢复默认。"
@@ -984,7 +984,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Microsoft\\Windows\\INetCache" },
       "mode": "leaf",
       "recommendation": "suggest",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Internet Explorer / 部分系统组件使用的网页缓存。",
       "action": "可清理。",
       "risk": "首次访问相关页面会重新下载。"
@@ -1010,7 +1010,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Microsoft\\Windows\\Caches" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Windows shell 与部分系统组件的小型缓存。",
       "action": "可清理。",
       "risk": "首次操作可能稍慢。"
@@ -1023,7 +1023,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Microsoft\\Windows\\Temporary Internet Files" },
       "mode": "leaf",
       "recommendation": "suggest",
-      "method": "permanent",
+      "method": "recycle",
       "description": "旧版 Windows/IE 的临时 Internet 文件目录。",
       "action": "可清理。",
       "risk": "首次访问相关页面会重新下载。"
@@ -1036,7 +1036,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\D3DSCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "DirectX 游戏的着色器编译缓存。",
       "action": "可清理；游戏会重新编译着色器。",
       "risk": "清理后首次进入游戏可能卡顿/加载变慢。"
@@ -1049,7 +1049,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\NVIDIA\\DXCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "NVIDIA 驱动的 DirectX 着色器缓存。",
       "action": "可清理；驱动会重新生成。",
       "risk": "清理后首次运行游戏可能稍慢。"
@@ -1062,7 +1062,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\NVIDIA\\GLCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "NVIDIA 驱动的 OpenGL 着色器缓存。",
       "action": "可清理。",
       "risk": "清理后首次运行相关程序可能稍慢。"
@@ -1075,7 +1075,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\AMD\\DxCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "AMD 驱动的 DirectX 着色器缓存。",
       "action": "可清理。",
       "risk": "清理后首次运行游戏可能稍慢。"
@@ -1088,7 +1088,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\AMD\\GLCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "AMD 驱动的 OpenGL 着色器缓存。",
       "action": "可清理。",
       "risk": "清理后首次运行相关程序可能稍慢。"
@@ -1101,7 +1101,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Intel\\ShaderCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Intel 显卡驱动的着色器缓存。",
       "action": "可清理。",
       "risk": "清理后首次运行相关程序可能稍慢。"
@@ -1114,7 +1114,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\OneDrive\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "OneDrive 客户端日志。",
       "action": "可清理；同步故障排查时保留。",
       "risk": "删除后难以排查同步问题。"
@@ -1127,7 +1127,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Microsoft\\OneDrive\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Microsoft Store 版 OneDrive 日志。",
       "action": "可清理。",
       "risk": "删除后难以排查同步问题。"
@@ -1140,7 +1140,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Microsoft\\OneDrive\\setup\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "OneDrive 安装/更新日志。",
       "action": "可清理。",
       "risk": "删除后难以排查安装问题。"
@@ -1153,7 +1153,7 @@
       "match": { "type": "suffix", "pattern": "\\OneDriveTemp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "OneDrive 同步过程使用的临时目录。",
       "action": "暂停同步后可清理。",
       "risk": "同步进行中删除可能导致同步重试。"
@@ -1166,7 +1166,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Packages\\*\\LocalCache" },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Windows 商店应用（UWP）的本地缓存，可能包含离线数据。",
       "action": "关闭对应应用后清理；重要离线内容先确认。",
       "risk": "部分应用会重新下载缓存，个别应用可能丢失离线数据。"
@@ -1179,7 +1179,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Packages\\*\\TempState" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Windows 商店应用的临时状态目录。",
       "action": "关闭对应应用后可清理。",
       "risk": "应用会重新生成。"
@@ -1192,7 +1192,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Packages\\*\\AC\\Temp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "UWP 应用兼容层使用的临时文件。",
       "action": "关闭对应应用后可清理。",
       "risk": "应用会重新生成。"
@@ -1205,7 +1205,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Microsoft\\Edge\\User Data\\*\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Edge 各配置文件的网页缓存。",
       "action": "关闭 Edge 后清理；不要删除 User Data 下的其他目录。",
       "risk": "首次访问网站会重新加载；登录状态不受影响。"
@@ -1218,7 +1218,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Microsoft\\Edge\\User Data\\*\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Edge 的 JavaScript/WebAssembly 编译缓存。",
       "action": "关闭 Edge 后清理。",
       "risk": "网页首次加载会稍慢。"
@@ -1231,7 +1231,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Microsoft\\Edge\\User Data\\*\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Edge 的 GPU 着色器/渲染缓存。",
       "action": "关闭 Edge 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -1244,7 +1244,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Microsoft\\Edge\\User Data\\*\\Service Worker\\CacheStorage" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Edge 的 Service Worker 离线缓存。",
       "action": "关闭 Edge 后清理。",
       "risk": "部分离线网页/PWA 需要重新缓存。"
@@ -1257,7 +1257,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Google\\Chrome\\User Data\\*\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 各配置文件的网页缓存。",
       "action": "关闭 Chrome 后清理；不要删除 User Data 下的其他目录。",
       "risk": "首次访问网站会重新加载；登录状态不受影响。"
@@ -1270,7 +1270,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Google\\Chrome\\User Data\\*\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 的 JavaScript/WebAssembly 编译缓存。",
       "action": "关闭 Chrome 后清理。",
       "risk": "网页首次加载会稍慢。"
@@ -1283,7 +1283,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Google\\Chrome\\User Data\\*\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 的 GPU 着色器/渲染缓存。",
       "action": "关闭 Chrome 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -1296,7 +1296,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Google\\Chrome\\User Data\\*\\Service Worker\\CacheStorage" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 的 Service Worker 离线缓存。",
       "action": "关闭 Chrome 后清理。",
       "risk": "部分离线网页/PWA 需要重新缓存。"
@@ -1309,7 +1309,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Google\\Chrome\\User Data\\ShaderCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 的着色器缓存。",
       "action": "关闭 Chrome 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -1322,7 +1322,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Google\\Chrome\\User Data\\GrShaderCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 的 GPU 着色器缓存。",
       "action": "关闭 Chrome 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -1335,7 +1335,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\*\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 各配置文件的网页缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "首次访问网站会重新加载。"
@@ -1348,7 +1348,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Vivaldi\\User Data\\*\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Vivaldi 各配置文件的网页缓存。",
       "action": "关闭 Vivaldi 后清理。",
       "risk": "首次访问网站会重新加载。"
@@ -1361,7 +1361,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Opera Software\\Opera Stable\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Opera 的网页缓存。",
       "action": "关闭 Opera 后清理。",
       "risk": "首次访问网站会重新加载。"
@@ -1374,7 +1374,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Mozilla\\Firefox\\Profiles\\*\\cache2" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Firefox 各配置文件的网页缓存。",
       "action": "关闭 Firefox 后清理。",
       "risk": "首次访问网站会重新加载。"
@@ -1387,7 +1387,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Mozilla\\Firefox\\Profiles\\*\\startupCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Firefox 的启动缓存。",
       "action": "关闭 Firefox 后清理。",
       "risk": "首次启动可能稍慢。"
@@ -1401,7 +1401,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Code\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 的网页/扩展缓存。",
       "action": "关闭 VS Code 后清理。",
       "risk": "首次打开扩展或设置页可能稍慢。"
@@ -1415,7 +1415,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Code\\CachedData" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 的 JavaScript 编译缓存。",
       "action": "关闭 VS Code 后清理。",
       "risk": "首次启动可能稍慢。"
@@ -1429,7 +1429,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Code\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 运行日志。",
       "action": "可清理。",
       "risk": "删除后难以排查扩展/编辑器问题。"
@@ -1443,7 +1443,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Code\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 的崩溃报告缓存。",
       "action": "可清理。",
       "risk": "删除后无法分析对应崩溃。"
@@ -1457,7 +1457,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Code\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 的代码编译缓存。",
       "action": "关闭 VS Code 后清理。",
       "risk": "首次启动可能稍慢。"
@@ -1471,7 +1471,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Code\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 的 GPU 渲染缓存。",
       "action": "关闭 VS Code 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -1485,7 +1485,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Cursor\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Cursor 编辑器的网页/扩展缓存。",
       "action": "关闭 Cursor 后清理。",
       "risk": "首次打开扩展或设置页可能稍慢。"
@@ -1499,7 +1499,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Cursor\\CachedData" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Cursor 的 JavaScript 编译缓存。",
       "action": "关闭 Cursor 后清理。",
       "risk": "首次启动可能稍慢。"
@@ -1513,7 +1513,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Cursor\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Cursor 运行日志。",
       "action": "可清理。",
       "risk": "删除后难以排查编辑器问题。"
@@ -1527,7 +1527,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\JetBrains\\*\\caches" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "IntelliJ IDEA/PyCharm/WebStorm 等的索引与缓存。",
       "action": "关闭对应 IDE 后清理；下次打开会重建索引。",
       "risk": "首次打开项目会重新索引，可能耗时较长。"
@@ -1541,7 +1541,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\JetBrains\\*\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "JetBrains IDE 日志。",
       "action": "可清理。",
       "risk": "删除后难以排查 IDE 问题。"
@@ -1555,7 +1555,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\JetBrains\\*\\tmp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "JetBrains IDE 的临时文件。",
       "action": "关闭对应 IDE 后清理。",
       "risk": "运行中的 IDE 可能占用文件。"
@@ -1569,7 +1569,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Microsoft\\VisualStudio\\*\\ComponentModelCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Visual Studio 的组件/扩展元数据缓存。",
       "action": "关闭 Visual Studio 后清理。",
       "risk": "首次打开可能稍慢。"
@@ -1583,7 +1583,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Microsoft\\VisualStudio\\*\\DesignerCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Visual Studio 窗体/设计器缓存。",
       "action": "关闭 Visual Studio 后清理。",
       "risk": "首次打开设计器可能稍慢。"
@@ -1609,7 +1609,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\Microsoft\\Office\\*\\Diagnostics" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Office 诊断日志。",
       "action": "可清理。",
       "risk": "删除后难以排查 Office 问题。"
@@ -1622,7 +1622,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Microsoft\\Teams\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Teams 的网页/媒体缓存。",
       "action": "退出 Teams 后清理。",
       "risk": "首次登录/加载聊天可能稍慢。"
@@ -1635,7 +1635,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Microsoft\\Teams\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Teams 的 GPU 渲染缓存。",
       "action": "退出 Teams 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -1648,7 +1648,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Microsoft\\Teams\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Teams 的 JavaScript 编译缓存。",
       "action": "退出 Teams 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -1661,7 +1661,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Slack\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Slack 的网页/媒体缓存。",
       "action": "退出 Slack 后清理。",
       "risk": "首次加载工作区可能稍慢。"
@@ -1674,7 +1674,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Slack\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Slack 的 GPU 渲染缓存。",
       "action": "退出 Slack 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -1687,7 +1687,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Discord\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Discord 的网页/媒体缓存。",
       "action": "退出 Discord 后清理。",
       "risk": "首次加载聊天/图片可能稍慢。"
@@ -1700,7 +1700,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Discord\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Discord 的 JavaScript 编译缓存。",
       "action": "退出 Discord 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -1713,7 +1713,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\Discord\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Discord 的 GPU 渲染缓存。",
       "action": "退出 Discord 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -1753,7 +1753,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Steam\\htmlcache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Steam 客户端的网页缓存。",
       "action": "退出 Steam 后清理。",
       "risk": "首次打开商店/社区可能稍慢。"
@@ -1766,7 +1766,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Steam\\steamapps\\downloading" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Steam 游戏下载/更新中的临时文件。",
       "action": "确认没有正在下载/更新的游戏后清理。",
       "risk": "删除会中断当前下载，需要重新下载。"
@@ -1779,7 +1779,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Steam\\steamapps\\temp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Steam 安装/更新过程的临时文件。",
       "action": "确认没有正在下载/更新的游戏后清理。",
       "risk": "删除会中断当前安装/更新。"
@@ -1818,7 +1818,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\EpicGamesLauncher\\Saved\\Logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Epic Games 启动器日志。",
       "action": "可清理。",
       "risk": "删除后难以排查启动器问题。"
@@ -1831,7 +1831,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\EpicGamesLauncher\\Saved\\webcache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Epic Games 启动器的网页缓存。",
       "action": "退出启动器后清理。",
       "risk": "首次加载商店可能稍慢。"
@@ -1844,7 +1844,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Battle.net\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Battle.net 客户端缓存。",
       "action": "退出 Battle.net 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -1857,7 +1857,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Blizzard Entertainment\\Battle.net\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Blizzard Battle.net 客户端缓存。",
       "action": "退出 Battle.net 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -1956,7 +1956,7 @@
       "match": { "type": "suffix", "pattern": "\\.gradle\\caches" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Gradle 下载的依赖、插件与构建缓存。",
       "action": "可清理；下次构建会重新下载/生成。",
       "risk": "首次重新构建会明显变慢并消耗网络。"
@@ -1970,7 +1970,7 @@
       "match": { "type": "suffix", "pattern": "\\.m2\\repository" },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Maven 下载的依赖与本地安装的构件。",
       "action": "确认没有本地 install 的私有构件后再清理；否则会丢失本地包。",
       "risk": "删除后需要重新下载依赖，本地安装的构件可能无法恢复。"
@@ -1984,7 +1984,7 @@
       "match": { "type": "suffix", "pattern": "\\.ivy2\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Ivy/SBT 下载的依赖缓存。",
       "action": "可清理；下次构建会重新下载。",
       "risk": "首次重新构建会变慢。"
@@ -1998,7 +1998,7 @@
       "match": { "type": "suffix", "pattern": "\\.sbt\\boot" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "SBT 启动器与 Scala 版本缓存。",
       "action": "可清理；下次启动会重新下载。",
       "risk": "首次启动会变慢。"
@@ -2012,7 +2012,7 @@
       "match": { "type": "suffix", "pattern": "\\.nuget\\packages" },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": ".NET 的全局 NuGet 包缓存。",
       "action": "确认没有离线构建需求后再清理；下次还原会重新下载。",
       "risk": "离线环境或已下线的包版本可能无法恢复。"
@@ -2026,7 +2026,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\NuGet\\v3-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "NuGet 的 HTTP/包元数据缓存。",
       "action": "可清理。",
       "risk": "首次还原会重新下载元数据。"
@@ -2040,7 +2040,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\NuGet\\plugins-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "NuGet 插件缓存。",
       "action": "可清理。",
       "risk": "首次还原会重新下载。"
@@ -2054,7 +2054,7 @@
       "match": { "type": "suffix", "pattern": "\\.cargo\\registry\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Rust/Cargo 下载的 crate 压缩包缓存。",
       "action": "可清理；cargo 会重新下载。",
       "risk": "首次构建会变慢。"
@@ -2068,7 +2068,7 @@
       "match": { "type": "suffix", "pattern": "\\.cargo\\registry\\src" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Rust/Cargo 解压后的 crate 源码缓存。",
       "action": "可清理；cargo 会重新解压/下载。",
       "risk": "首次构建会变慢。"
@@ -2082,7 +2082,7 @@
       "match": { "type": "suffix", "pattern": "\\.cargo\\git" },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Cargo 从 Git 仓库拉取的依赖缓存。",
       "action": "确认没有依赖特定 Git 提交的离线构建后再清理。",
       "risk": "删除后需要重新联网拉取。"
@@ -2096,7 +2096,7 @@
       "match": { "type": "suffix", "pattern": "\\.rustup\\downloads" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Rustup 下载工具链/组件时的临时包。",
       "action": "可清理。",
       "risk": "下次更新工具链会重新下载。"
@@ -2110,7 +2110,7 @@
       "match": { "type": "suffix", "pattern": "\\.rustup\\tmp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Rustup 安装过程中的临时文件。",
       "action": "可清理。",
       "risk": "更新进行中删除可能导致安装失败。"
@@ -2180,7 +2180,7 @@
       "match": { "type": "suffix", "pattern": "\\go\\pkg\\mod\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Go 下载的模块压缩包与校验缓存。",
       "action": "可清理；go mod download 会重新下载。",
       "risk": "首次构建会变慢。"
@@ -2194,7 +2194,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\go-build" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Go 编译对象与构建缓存。",
       "action": "可清理；go build 会重新生成。",
       "risk": "首次构建会变慢。"
@@ -2208,7 +2208,7 @@
       "match": { "type": "suffix", "pattern": "\\.conda\\pkgs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Conda 下载并解压的包缓存。",
       "action": "可清理；conda clean -p 也可。",
       "risk": "重新创建环境会重新下载。"
@@ -2222,7 +2222,7 @@
       "match": { "type": "suffix", "pattern": "\\miniconda3\\pkgs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Miniconda 下载并解压的包缓存。",
       "action": "可清理；conda clean -p 也可。",
       "risk": "重新创建环境会重新下载。"
@@ -2236,7 +2236,7 @@
       "match": { "type": "suffix", "pattern": "\\anaconda3\\pkgs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Anaconda 下载并解压的包缓存。",
       "action": "可清理；conda clean -p 也可。",
       "risk": "重新创建环境会重新下载。"
@@ -2250,7 +2250,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\pip\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "pip 下载的 wheel/sdist 与 HTTP 缓存。",
       "action": "可清理；pip cache purge 也可。",
       "risk": "重新安装会重新下载。"
@@ -2264,7 +2264,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\uv\\cache" },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "uv 的全局包/构建缓存。",
       "action": "优先用 uv cache prune（安全）或 uv cache clean；手动删除前确认没有 uv 进程。",
       "risk": "直接删除可能影响正在运行的 uv 进程；重新安装会重新下载。"
@@ -2278,7 +2278,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\pnpm\\store" },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "pnpm 的全局包存储，已有项目的 node_modules 通过硬链接引用它。",
       "action": "优先用 pnpm store prune；直接删除可能破坏已有项目的依赖链接。",
       "risk": "删除后已有项目可能无法运行，需要重新安装。"
@@ -2292,7 +2292,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Yarn\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Yarn v1 的包缓存。",
       "action": "可清理；yarn cache clean 也可。",
       "risk": "重新安装会重新下载。"
@@ -2306,7 +2306,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Yarn\\Berry\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Yarn v2+ 的包缓存。",
       "action": "可清理。",
       "risk": "重新安装会重新下载。"
@@ -2320,7 +2320,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Roaming\\npm-cache" },
       "mode": "leaf",
       "recommendation": "suggest",
-      "method": "permanent",
+      "method": "recycle",
       "description": "旧版 npm 的全局缓存目录。",
       "action": "可清理；npm cache clean --force 也可。",
       "risk": "重新安装会重新下载。"
@@ -2334,7 +2334,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\npm-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "新版 npm 的全局缓存目录。",
       "action": "可清理；npm cache clean --force 也可。",
       "risk": "重新安装会重新下载。"
@@ -2348,7 +2348,7 @@
       "match": { "type": "suffix", "pattern": "\\.npm" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "npm 的用户级缓存与日志目录。",
       "action": "可清理；npm cache clean --force 也可。",
       "risk": "重新安装会重新下载。"
@@ -2362,7 +2362,7 @@
       "match": { "type": "suffix", "pattern": "\\.bun\\install\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Bun 的包安装缓存。",
       "action": "可清理；bun install 会重新下载。",
       "risk": "重新安装会变慢。"
@@ -2418,7 +2418,7 @@
       "match": { "type": "suffix", "pattern": "\\.android\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Android 工具链的构建/下载缓存。",
       "action": "可清理。",
       "risk": "首次构建会变慢。"
@@ -2446,7 +2446,7 @@
       "match": { "type": "suffix", "pattern": "\\.pub-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Dart/Flutter 下载的依赖包缓存。",
       "action": "可清理；flutter pub get 会重新下载。",
       "risk": "首次恢复依赖会变慢。"
@@ -2464,7 +2464,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "项目根目录下的 Gradle 配置/文件哈希缓存。",
       "action": "可清理；下次构建会重新生成。",
       "risk": "首次重新构建会变慢。"
@@ -2482,7 +2482,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Terraform 下载的 provider/module 缓存（state 通常在目录外的 .tfstate）。",
       "action": "可清理；terraform init 会重新下载。",
       "risk": "离线环境需要重新下载 provider。"
@@ -2496,7 +2496,7 @@
       "match": { "type": "basename", "pattern": ".terragrunt-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Terragrunt 生成的临时工作目录。",
       "action": "可清理。",
       "risk": "下次运行会重新生成。"
@@ -2514,7 +2514,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Dart/Flutter 项目的构建与包配置缓存。",
       "action": "可清理；flutter pub get 会重新生成。",
       "risk": "首次恢复会变慢。"
@@ -2532,7 +2532,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "iOS 项目的 CocoaPods 依赖副本。",
       "action": "可清理；pod install 会重新生成。",
       "risk": "首次恢复依赖会变慢，需要网络。"
@@ -2550,7 +2550,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CMake 生成的中间构建文件。",
       "action": "可清理；重新配置/构建会生成。",
       "risk": "需要重新配置 CMake。"
@@ -2568,7 +2568,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CLion/CMake 的构建输出目录。",
       "action": "可清理；重新构建会生成。",
       "risk": "重新构建耗时，调试配置可能需要重设。"
@@ -2586,7 +2586,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Visual Studio 的 .vs 隐藏缓存目录。",
       "action": "关闭 Visual Studio 后可清理；重新打开会生成。",
       "risk": "首次打开解决方案会稍慢，部分窗口布局可能重置。"
@@ -2604,7 +2604,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "测试覆盖率工具生成的报告目录。",
       "action": "可清理；重新跑测试会生成。",
       "risk": "历史覆盖率报告会丢失。"
@@ -2622,7 +2622,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "pytest-cov 生成的 HTML 覆盖率报告。",
       "action": "可清理；重新跑测试会生成。",
       "risk": "历史报告会丢失。"
@@ -2640,7 +2640,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "nyc/Istanbul 生成的覆盖率中间数据。",
       "action": "可清理；重新跑测试会生成。",
       "risk": "历史覆盖率数据会丢失。"
@@ -2658,7 +2658,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Serverless Framework 的构建缓存与打包产物。",
       "action": "可清理；重新部署会生成。",
       "risk": "下次部署会重新打包。"
@@ -2676,7 +2676,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "AWS SAM 的构建缓存与打包产物。",
       "action": "可清理；sam build 会重新生成。",
       "risk": "下次构建会重新打包。"
@@ -2694,7 +2694,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Bower 安装的前端依赖。",
       "action": "可清理；bower install 会重新下载。",
       "risk": "需要重新安装依赖。"
@@ -2712,7 +2712,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "JSPM 安装的前端依赖。",
       "action": "可清理；jspm install 会重新下载。",
       "risk": "需要重新安装依赖。"
@@ -2730,7 +2730,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "项目构建输出目录，通常可重新生成。",
       "action": "确认没有需要保留的构建产物后再清理。",
       "risk": "重新构建耗时；部分手工放入的文件可能丢失。"
@@ -2748,7 +2748,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "打包/发布产物目录，通常可重新构建。",
       "action": "确认没有已发布版本需要保留后再清理。",
       "risk": "重新打包耗时；未入库的发布产物可能丢失。"
@@ -2766,7 +2766,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "项目输出目录，通常是构建/运行产物。",
       "action": "确认没有需要保留的输出后再清理。",
       "risk": "重新生成耗时；可能包含未备份的产物。"
@@ -2784,7 +2784,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Rust/Maven 的编译输出目录，通常可重新生成。",
       "action": "确认没有需要保留的构建产物后再清理。",
       "risk": "重新构建会耗时并消耗网络。"
@@ -2802,7 +2802,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": ".NET 项目的编译输出目录。",
       "action": "确认没有需要保留的构建产物后再清理。",
       "risk": "重新构建耗时。"
@@ -2820,7 +2820,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": ".NET 项目的中间编译文件。",
       "action": "可清理；重新构建会生成。",
       "risk": "首次重新构建会变慢。"
@@ -2838,7 +2838,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "PHP Composer 或 Go 的依赖副本。",
       "action": "确认有锁文件、可以重新下载后再清理。",
       "risk": "离线环境可能无法恢复依赖。"
@@ -2852,7 +2852,7 @@
       "match": { "type": "basename", "pattern": "node_modules" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "npm/pnpm/yarn 安装的项目依赖，通常包含大量小文件。",
       "action": "可清理；在项目根目录重新 npm install / pnpm install / yarn 即可恢复（建议有锁文件）。",
       "risk": "删除后项目暂时无法运行，需要重新安装依赖。"
@@ -2870,7 +2870,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Python 项目的虚拟环境（含解释器与已安装依赖）。",
       "action": "可清理；用 uv sync / python -m venv 重新创建。",
       "risk": "删除后需要重新创建环境并安装依赖。"
@@ -2888,7 +2888,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Python 项目的虚拟环境（venv 命名）。",
       "action": "可清理；重新创建即可。",
       "risk": "删除后需要重新安装依赖。"
@@ -2906,7 +2906,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Python 项目的虚拟环境（env 命名，含 pyvenv.cfg）。",
       "action": "可清理；重新创建即可。",
       "risk": "删除后需要重新安装依赖。"
@@ -2920,7 +2920,7 @@
       "match": { "type": "basename", "pattern": "__pycache__" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Python 导入模块时生成的 .pyc 缓存。",
       "action": "可清理；下次导入会重新生成。",
       "risk": "首次导入会稍慢。"
@@ -2934,7 +2934,7 @@
       "match": { "type": "basename", "pattern": ".pytest_cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "pytest 的测试结果与上次失败缓存。",
       "action": "可清理。",
       "risk": "丢失 --lf/--ff 的历史失败记录。"
@@ -2948,7 +2948,7 @@
       "match": { "type": "basename", "pattern": ".mypy_cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "mypy 类型检查的增量缓存。",
       "action": "可清理；下次检查会重新生成。",
       "risk": "首次检查会变慢。"
@@ -2962,7 +2962,7 @@
       "match": { "type": "basename", "pattern": ".ruff_cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "ruff 的增量检查缓存。",
       "action": "可清理。",
       "risk": "首次检查会稍慢。"
@@ -2976,7 +2976,7 @@
       "match": { "type": "basename", "pattern": ".tox" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "tox 创建的测试虚拟环境。",
       "action": "可清理；tox 会重新创建。",
       "risk": "下次测试需要重新安装依赖。"
@@ -2990,7 +2990,7 @@
       "match": { "type": "basename", "pattern": ".nox" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "nox 创建的测试虚拟环境。",
       "action": "可清理；nox 会重新创建。",
       "risk": "下次测试需要重新安装依赖。"
@@ -3008,7 +3008,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Next.js 的开发/构建缓存。",
       "action": "可清理；next dev/build 会重新生成。",
       "risk": "首次启动/构建会变慢。"
@@ -3026,7 +3026,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Nuxt 的开发/构建缓存。",
       "action": "可清理；重新运行会生成。",
       "risk": "首次启动/构建会变慢。"
@@ -3044,7 +3044,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Nuxt/Nitro 的构建输出。",
       "action": "确认没有需要保留的部署产物后再清理。",
       "risk": "需要重新构建。"
@@ -3062,7 +3062,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "SvelteKit 的生成文件与缓存。",
       "action": "可清理；重新运行会生成。",
       "risk": "首次启动/构建会变慢。"
@@ -3080,7 +3080,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Angular CLI 的构建缓存。",
       "action": "可清理；重新构建会生成。",
       "risk": "首次构建会变慢。"
@@ -3098,7 +3098,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Astro 的生成文件与缓存。",
       "action": "可清理；重新运行会生成。",
       "risk": "首次启动/构建会变慢。"
@@ -3116,7 +3116,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Turborepo 的本地任务缓存。",
       "action": "可清理；下次任务会重新执行。",
       "risk": "首次构建会变慢。"
@@ -3130,7 +3130,7 @@
       "match": { "type": "basename", "pattern": ".parcel-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Parcel 的构建缓存。",
       "action": "可清理；重新构建会生成。",
       "risk": "首次构建会变慢。"
@@ -3148,7 +3148,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "webpack 的持久化缓存（部分脚手架使用）。",
       "action": "可清理；重新构建会生成。",
       "risk": "首次构建会变慢。"
@@ -3162,7 +3162,7 @@
       "match": { "type": "basename", "pattern": ".rollup.cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Rollup 的构建缓存。",
       "action": "可清理。",
       "risk": "首次构建会变慢。"
@@ -3180,7 +3180,7 @@
       },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "esbuild 的构建缓存。",
       "action": "可清理。",
       "risk": "首次构建会变慢。"
@@ -3198,7 +3198,7 @@
       },
       "mode": "leaf",
       "recommendation": "caution",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Expo 项目的本地缓存与开发配置。",
       "action": "确认没有需要保留的本地开发配置后再清理。",
       "risk": "可能需要重新登录/配置 Expo。"
@@ -3662,7 +3662,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\PixPin\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "PixPin 的崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -3675,7 +3675,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\PixPin\\Temp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "PixPin 的临时文件目录。",
       "action": "退出 PixPin 后可清理。",
       "risk": "应用会重新生成。"
@@ -3714,7 +3714,7 @@
       "match": { "type": "suffix", "pattern": "\\kingsoft\\office6\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WPS office6 的运行时缓存。",
       "action": "关闭 WPS 后清理。",
       "risk": "首次打开文档可能稍慢。"
@@ -3727,7 +3727,7 @@
       "match": { "type": "suffix", "pattern": "\\kingsoft\\office6\\log" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WPS office6 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -3740,7 +3740,7 @@
       "match": { "type": "suffix", "pattern": "\\kingsoft\\office6\\mediacache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WPS 的媒体/在线资源缓存。",
       "action": "关闭 WPS 后清理。",
       "risk": "在线素材需要重新下载。"
@@ -3766,7 +3766,7 @@
       "match": { "type": "suffix", "pattern": "\\kingsoft\\offlinelog" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WPS 离线日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -3779,7 +3779,7 @@
       "match": { "type": "suffix", "pattern": "\\kingsoft\\PDF\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WPS PDF 组件缓存。",
       "action": "关闭 WPS 后清理。",
       "risk": "应用会重新生成。"
@@ -3870,7 +3870,7 @@
       "match": { "type": "glob", "pattern": "*\\LarkShell\\aha\\users\\*\\profile_explorer\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "飞书内置浏览器（profile_explorer）的网页缓存。",
       "action": "退出飞书后清理。",
       "risk": "内置网页首次加载会稍慢。"
@@ -3883,7 +3883,7 @@
       "match": { "type": "glob", "pattern": "*\\LarkShell\\aha\\users\\*\\profile_explorer\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "飞书内置浏览器的 JavaScript 编译缓存。",
       "action": "退出飞书后清理。",
       "risk": "首次加载可能稍慢。"
@@ -3896,7 +3896,7 @@
       "match": { "type": "glob", "pattern": "*\\LarkShell\\aha\\users\\*\\profile_explorer\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "飞书内置浏览器的 GPU 渲染缓存。",
       "action": "退出飞书后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -3909,7 +3909,7 @@
       "match": { "type": "glob", "pattern": "*\\LarkShell\\aha\\users\\*\\profile_explorer\\Service Worker\\CacheStorage" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "飞书内置浏览器的 Service Worker 离线缓存。",
       "action": "退出飞书后清理。",
       "risk": "部分离线网页需要重新缓存。"
@@ -3948,7 +3948,7 @@
       "match": { "type": "suffix", "pattern": "\\JianyingPro\\User Data\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "剪映的特效/音乐/在线素材等缓存（数十个子目录），可重新下载。",
       "action": "关闭剪映后清理。",
       "risk": "使用在线素材时需要重新下载。"
@@ -3961,7 +3961,7 @@
       "match": { "type": "glob", "pattern": "*\\JianyingPro\\User Data\\CEF\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "剪映内置 CEF 浏览器的 Cache/GPUCache/ShaderCache 等缓存。",
       "action": "关闭剪映后清理。",
       "risk": "首次加载可能稍慢。"
@@ -4013,7 +4013,7 @@
       "match": { "type": "suffix", "pattern": "\\JianyingPro\\User Data\\Log" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "剪映运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -4026,7 +4026,7 @@
       "match": { "type": "suffix", "pattern": "\\JianyingPro\\User Data\\VELog" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "剪映视频引擎日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -4039,7 +4039,7 @@
       "match": { "type": "suffix", "pattern": "\\JianyingPro\\User Data\\Crash" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "剪映崩溃报告。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -4052,7 +4052,7 @@
       "match": { "type": "suffix", "pattern": "\\JianyingPro\\User Data\\Tracking" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "剪映的埋点/遥测数据。",
       "action": "可清理。",
       "risk": "应用会重新生成。"
@@ -4091,7 +4091,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\QQ\\STemp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "QQ 的临时文件目录。",
       "action": "退出 QQ 后可清理。",
       "risk": "应用会重新生成。"
@@ -4104,7 +4104,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\QQNT\\STemp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "QQ NT 架构的临时文件目录。",
       "action": "退出 QQ 后可清理。",
       "risk": "应用会重新生成。"
@@ -4117,7 +4117,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\QQTempSys" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "QQ 的系统级临时文件。",
       "action": "退出 QQ 后可清理。",
       "risk": "应用会重新生成。"
@@ -4130,7 +4130,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\WeMail\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "腾讯企业邮客户端缓存。",
       "action": "退出企业邮后清理。",
       "risk": "邮件内容需要重新加载。"
@@ -4143,7 +4143,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\Wedoc\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "腾讯文档客户端缓存。",
       "action": "确认文档已同步后清理。",
       "risk": "在线文档需要重新加载。"
@@ -4156,7 +4156,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\pallas\\download_cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "腾讯 pallas 组件的下载缓存。",
       "action": "可清理。",
       "risk": "组件更新会重新下载。"
@@ -4169,7 +4169,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\Cross\\FileCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "腾讯 Cross 组件的文件缓存。",
       "action": "可清理。",
       "risk": "应用会重新生成。"
@@ -4182,7 +4182,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\xwechat\\log" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "微信 4.x（xwechat）运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -4195,7 +4195,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\WXWork\\Log" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "企业微信运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -4208,7 +4208,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\WXWork\\upgrade" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "企业微信下载的升级包。",
       "action": "确认已升级到新版本后可清理。",
       "risk": "升级进行中删除会导致升级失败，重新下载即可。"
@@ -4286,7 +4286,7 @@
       "match": { "type": "suffix", "pattern": "\\Unity\\com_proximabeta_NIKKE" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "NIKKE（胜利女神）Unity 侧的哈希分片资源缓存（__data/__info），可重新下载。",
       "action": "退出游戏后清理。",
       "risk": "游戏资源需要重新下载，首次进入会变慢。"
@@ -4312,7 +4312,7 @@
       "match": { "type": "suffix", "pattern": "\\com_proximabeta\\NIKKE\\saus" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "NIKKE 的语言/资源缓存（如韩语资源），可重新下载。",
       "action": "退出游戏后清理。",
       "risk": "游戏资源需要重新下载。"
@@ -4382,7 +4382,7 @@
       "match": { "type": "suffix", "pattern": "\\.zcode\\cli\\log" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "ZCode CLI 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -4396,7 +4396,7 @@
       "match": { "type": "suffix", "pattern": "\\.zcode\\v2\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "ZCode v2 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -4410,7 +4410,7 @@
       "match": { "type": "suffix", "pattern": "\\.zcode\\v2\\crash" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "ZCode v2 崩溃转储。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -4452,7 +4452,7 @@
       "match": { "type": "suffix", "pattern": "\\.workbuddy\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WorkBuddy 运行时缓存。",
       "action": "退出 WorkBuddy 后清理。",
       "risk": "应用会重新生成。"
@@ -4466,7 +4466,7 @@
       "match": { "type": "suffix", "pattern": "\\.workbuddy\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WorkBuddy 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -4480,7 +4480,7 @@
       "match": { "type": "suffix", "pattern": "\\.workbuddy\\pending-telemetry" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WorkBuddy 待发送的遥测数据。",
       "action": "可清理。",
       "risk": "应用会重新生成。"
@@ -4578,7 +4578,7 @@
       "match": { "type": "suffix", "pattern": "\\.codex\\log" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Codex CLI 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -4606,7 +4606,7 @@
       "match": { "type": "suffix", "pattern": "\\.cache\\puppeteer" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Puppeteer 下载的 Chrome for Testing 浏览器。",
       "action": "可清理；npx puppeteer browsers install 会重新下载。",
       "risk": "依赖该浏览器的脚本需要重新下载后才能运行。"
@@ -4620,7 +4620,7 @@
       "match": { "type": "suffix", "pattern": "\\.chromium-browser-snapshots" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "旧版 Puppeteer 下载的 Chromium 快照构建。",
       "action": "可清理；需要时会重新下载。",
       "risk": "依赖该浏览器的脚本需要重新下载。"
@@ -4634,7 +4634,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\ms-playwright" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Playwright 下载的浏览器（Chromium/Firefox/WebKit）。",
       "action": "可清理；npx playwright install 会重新下载。",
       "risk": "测试需要重新下载浏览器后才能运行。"
@@ -4674,7 +4674,7 @@
       "match": { "type": "basename", "pattern": "SquirrelTemp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Squirrel.Windows 更新框架的临时目录。",
       "action": "确认没有正在进行的更新后清理。",
       "risk": "更新进行中删除会导致更新失败。"
@@ -4772,7 +4772,7 @@
       "match": { "type": "suffix", "pattern": "\\Code\\CachedExtensionVSIXs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 下载的扩展安装包缓存。",
       "action": "关闭 VS Code 后清理。",
       "risk": "扩展更新会重新下载。"
@@ -4786,7 +4786,7 @@
       "match": { "type": "suffix", "pattern": "\\Code\\CachedConfigurations" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 的配置缓存。",
       "action": "关闭 VS Code 后清理。",
       "risk": "应用会重新生成。"
@@ -4800,7 +4800,7 @@
       "match": { "type": "suffix", "pattern": "\\Code\\CachedProfilesData" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "VS Code 配置文件（Profile）的缓存数据。",
       "action": "关闭 VS Code 后清理。",
       "risk": "应用会重新生成。"
@@ -4826,7 +4826,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\*\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 的 JavaScript/WebAssembly 编译缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "网页首次加载会稍慢。"
@@ -4839,7 +4839,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\*\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 的 GPU 渲染缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -4852,7 +4852,7 @@
       "match": { "type": "glob", "pattern": "*\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\*\\Service Worker\\CacheStorage" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 的 Service Worker 离线缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "部分离线网页/PWA 需要重新缓存。"
@@ -4865,7 +4865,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\ShaderCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 的着色器缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -4878,7 +4878,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\BraveSoftware\\Brave-Browser\\User Data\\GrShaderCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 的 GPU 着色器缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -4891,7 +4891,7 @@
       "match": { "type": "glob", "pattern": "*\\BraveSoftware\\Brave-Browser\\User Data\\*Dawn*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 的 DawnGraphiteCache/DawnWebGPUCache 图形缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -4904,7 +4904,7 @@
       "match": { "type": "suffix", "pattern": "\\BraveSoftware\\Brave-Browser\\User Data\\GPUPersistentCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 的 GPU 持久缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -4917,7 +4917,7 @@
       "match": { "type": "glob", "pattern": "*\\BraveSoftware\\Brave-Browser\\User Data\\*crx_cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 组件/扩展更新下载的 CRX 缓存。",
       "action": "关闭 Brave 后清理。",
       "risk": "组件更新会重新下载。"
@@ -4930,7 +4930,7 @@
       "match": { "type": "suffix", "pattern": "\\BraveSoftware\\Brave-Browser\\User Data\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Brave 的崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -4997,7 +4997,7 @@
       "match": { "type": "glob", "pattern": "*\\Roaming\\ZCode\\session\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "ZCode 桌面版 session 下的 Chromium 缓存（Cache/Code Cache/GPUCache/Dawn/Shader 等）。",
       "action": "退出 ZCode 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5011,7 +5011,7 @@
       "match": { "type": "suffix", "pattern": "\\ZCode\\remote-assets-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "ZCode 桌面版下载的远程组件/更新资源缓存。",
       "action": "退出 ZCode 后清理。",
       "risk": "组件需要重新下载。"
@@ -5050,7 +5050,7 @@
       "match": { "type": "suffix", "pattern": "\\CloudMusic\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "网易云音乐的在线播放缓存。",
       "action": "退出云音乐后清理。",
       "risk": "在线歌曲需要重新缓冲。"
@@ -5063,7 +5063,7 @@
       "match": { "type": "suffix", "pattern": "\\CloudMusic\\cacheresource" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "网易云音乐的封面/资源缓存。",
       "action": "退出云音乐后清理。",
       "risk": "资源需要重新下载。"
@@ -5076,7 +5076,7 @@
       "match": { "type": "suffix", "pattern": "\\CloudMusic\\Temp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "网易云音乐临时文件。",
       "action": "退出云音乐后清理。",
       "risk": "应用会重新生成。"
@@ -5089,7 +5089,7 @@
       "match": { "type": "suffix", "pattern": "\\CloudMusic\\TempD" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "网易云音乐临时下载文件。",
       "action": "确认没有正在下载的歌曲后清理。",
       "risk": "下载中的歌曲需要重新下载。"
@@ -5102,7 +5102,7 @@
       "match": { "type": "suffix", "pattern": "\\CloudMusic\\Log" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "网易云音乐运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -5115,7 +5115,7 @@
       "match": { "type": "suffix", "pattern": "\\CloudMusic\\dumps" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "网易云音乐崩溃转储。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -5128,7 +5128,7 @@
       "match": { "type": "suffix", "pattern": "\\CloudMusic\\update" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "网易云音乐下载的更新包。",
       "action": "确认已更新到新版本后清理。",
       "risk": "更新进行中删除会导致更新失败。"
@@ -5180,7 +5180,7 @@
       "match": { "type": "glob", "pattern": "*\\QuarkCloudDrive\\User Data\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "夸克网盘的 Chromium 缓存（Cache/Code Cache/GPUCache/Dawn/资源缓存等）。",
       "action": "退出夸克后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5193,7 +5193,7 @@
       "match": { "type": "suffix", "pattern": "\\QuarkCloudDrive\\User Data\\temp_data" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "夸克网盘临时数据。",
       "action": "退出夸克后清理。",
       "risk": "应用会重新生成。"
@@ -5206,7 +5206,7 @@
       "match": { "type": "suffix", "pattern": "\\QuarkCloudDrive\\User Data\\ulog" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "夸克网盘运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -5219,7 +5219,7 @@
       "match": { "type": "suffix", "pattern": "\\QuarkCloudDrive\\User Data\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "夸克网盘崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -5247,7 +5247,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 的网页/扩展缓存。",
       "action": "关闭 Trae 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5261,7 +5261,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\CachedData" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 的 JavaScript 编译缓存。",
       "action": "关闭 Trae 后清理。",
       "risk": "首次启动可能稍慢。"
@@ -5275,7 +5275,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\CachedConfigurations" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 的配置缓存。",
       "action": "关闭 Trae 后清理。",
       "risk": "应用会重新生成。"
@@ -5289,7 +5289,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\CachedExtensionVSIXs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 下载的扩展安装包缓存。",
       "action": "关闭 Trae 后清理。",
       "risk": "扩展更新会重新下载。"
@@ -5303,7 +5303,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\CachedProfilesData" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 配置文件（Profile）的缓存数据。",
       "action": "关闭 Trae 后清理。",
       "risk": "应用会重新生成。"
@@ -5317,7 +5317,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 的代码编译缓存。",
       "action": "关闭 Trae 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5331,7 +5331,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 的 GPU 渲染缓存。",
       "action": "关闭 Trae 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -5345,7 +5345,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -5359,7 +5359,7 @@
       "match": { "type": "suffix", "pattern": "\\Trae CN\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -5373,7 +5373,7 @@
       "match": { "type": "glob", "pattern": "*\\Trae CN\\*Dawn*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Trae CN 的 DawnGraphiteCache/DawnWebGPUCache 图形缓存。",
       "action": "关闭 Trae 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -5429,7 +5429,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddyExtension\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy 扩展缓存。",
       "action": "关闭 IDE 后清理。",
       "risk": "应用会重新生成。"
@@ -5443,7 +5443,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddyExtension\\Logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy 扩展日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -5485,7 +5485,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddy CN\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy CN 的网页/扩展缓存。",
       "action": "关闭 CodeBuddy 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5499,7 +5499,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddy CN\\CachedData" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy CN 的 JavaScript 编译缓存。",
       "action": "关闭 CodeBuddy 后清理。",
       "risk": "首次启动可能稍慢。"
@@ -5513,7 +5513,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddy CN\\CachedProfilesData" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy CN 配置文件（Profile）的缓存数据。",
       "action": "关闭 CodeBuddy 后清理。",
       "risk": "应用会重新生成。"
@@ -5527,7 +5527,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddy CN\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy CN 的代码编译缓存。",
       "action": "关闭 CodeBuddy 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5541,7 +5541,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddy CN\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy CN 的 GPU 渲染缓存。",
       "action": "关闭 CodeBuddy 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -5555,7 +5555,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddy CN\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy CN 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -5569,7 +5569,7 @@
       "match": { "type": "suffix", "pattern": "\\CodeBuddy CN\\CrashReport" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy CN 崩溃报告。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -5583,7 +5583,7 @@
       "match": { "type": "glob", "pattern": "*\\CodeBuddy CN\\*Dawn*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "CodeBuddy CN 的 DawnGraphiteCache/DawnWebGPUCache 图形缓存。",
       "action": "关闭 CodeBuddy 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -5623,7 +5623,7 @@
       "match": { "type": "suffix", "pattern": "\\Listary\\UserProfile\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Listary 的搜索索引缓存与引擎日志，可重建。",
       "action": "退出 Listary 后清理。",
       "risk": "首次搜索需要重建索引。"
@@ -5662,7 +5662,7 @@
       "match": { "type": "glob", "pattern": "*\\Roaming\\bilibili\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "哔哩哔哩客户端的 Chromium 缓存（Cache/Code Cache/GPUCache/Dawn 等）。",
       "action": "退出客户端后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5675,7 +5675,7 @@
       "match": { "type": "suffix", "pattern": "\\bilibili\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "哔哩哔哩客户端崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -5688,7 +5688,7 @@
       "match": { "type": "suffix", "pattern": "\\bilibili\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "哔哩哔哩客户端运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -5727,7 +5727,7 @@
       "match": { "type": "suffix", "pattern": "\\imput\\Helium\\Temp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Helium 浏览器临时文件。",
       "action": "退出浏览器后清理。",
       "risk": "应用会重新生成。"
@@ -5740,7 +5740,7 @@
       "match": { "type": "glob", "pattern": "*\\imput\\Helium\\User Data\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Helium 浏览器的 Chromium 缓存（Cache/GPUCache/Shader/CRX 缓存等）。",
       "action": "退出浏览器后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5753,7 +5753,7 @@
       "match": { "type": "suffix", "pattern": "\\imput\\Helium\\User Data\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Helium 浏览器崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -5781,7 +5781,7 @@
       "match": { "type": "glob", "pattern": "*\\Claude-3p\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Claude-3p 的 Chromium 缓存（Cache/Code Cache/GPUCache/Dawn 等）。",
       "action": "退出 Claude 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -5795,7 +5795,7 @@
       "match": { "type": "suffix", "pattern": "\\Claude-3p\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Claude-3p 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -5809,7 +5809,7 @@
       "match": { "type": "suffix", "pattern": "\\Claude-3p\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Claude-3p 崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -5823,7 +5823,7 @@
       "match": { "type": "suffix", "pattern": "\\Claude-3p\\sentry" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Claude-3p 的 Sentry 崩溃/遥测数据。",
       "action": "可清理。",
       "risk": "应用会重新生成。"
@@ -5933,7 +5933,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\LocalLow\\NVIDIA\\DXCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "NVIDIA DirectX 着色器/管线缓存（.nvph）。",
       "action": "可清理；驱动会重新生成。",
       "risk": "游戏首次启动着色器编译会变慢。"
@@ -5985,7 +5985,7 @@
       "match": { "type": "glob", "pattern": "*\\Google\\Chrome\\User Data\\*Dawn*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 的 DawnGraphiteCache/DawnWebGPUCache 图形缓存。",
       "action": "关闭 Chrome 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -5998,7 +5998,7 @@
       "match": { "type": "suffix", "pattern": "\\Google\\Chrome\\User Data\\GPUPersistentCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 的 GPU 持久缓存。",
       "action": "关闭 Chrome 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -6011,7 +6011,7 @@
       "match": { "type": "glob", "pattern": "*\\Google\\Chrome\\User Data\\*crx_cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 组件/扩展更新下载的 CRX 缓存。",
       "action": "关闭 Chrome 后清理。",
       "risk": "组件更新会重新下载。"
@@ -6024,7 +6024,7 @@
       "match": { "type": "suffix", "pattern": "\\Google\\Chrome\\User Data\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Chrome 的崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -6037,7 +6037,7 @@
       "match": { "type": "suffix", "pattern": "\\Google\\GoogleUpdater\\crx_cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Google 更新器下载的组件 CRX 缓存。",
       "action": "可清理。",
       "risk": "组件更新会重新下载。"
@@ -6051,7 +6051,7 @@
       "match": { "type": "suffix", "pattern": "\\Google\\Chrome for Testing" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "自动化测试用的 Chrome for Testing 浏览器（独立安装位置）。",
       "action": "可清理；需要时会重新下载。",
       "risk": "依赖该浏览器的测试需要重新下载后才能运行。"
@@ -6064,7 +6064,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\xwechat\\crashinfo" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "微信 4.x 崩溃信息。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -6077,7 +6077,7 @@
       "match": { "type": "suffix", "pattern": "\\Tencent\\xwechat\\update" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "微信 4.x 更新暂存文件。",
       "action": "确认已更新到新版本后清理。",
       "risk": "更新进行中删除会导致更新失败。"
@@ -6090,7 +6090,7 @@
       "match": { "type": "suffix", "pattern": "\\kingsoft\\office6\\update" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "WPS office6 下载的更新包。",
       "action": "确认已更新到新版本后清理。",
       "risk": "更新进行中删除会导致更新失败。"
@@ -6280,7 +6280,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\electron" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Electron 框架 zip 的下载缓存（electron-builder 等构建工具使用）。",
       "action": "可清理；构建 Electron 应用时会重新下载。",
       "risk": "首次构建需要重新下载 Electron zip。"
@@ -6349,7 +6349,7 @@
       "match": { "type": "glob", "pattern": "*\\Roaming\\Coze\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Coze 桌面版的 Chromium 缓存（Cache/Code Cache/GPUCache 等）。",
       "action": "退出 Coze 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -6363,7 +6363,7 @@
       "match": { "type": "suffix", "pattern": "\\Coze\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Coze 桌面版运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -6391,7 +6391,7 @@
       "match": { "type": "suffix", "pattern": "\\Qoder\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Qoder 的网页/扩展缓存。",
       "action": "关闭 Qoder 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -6405,7 +6405,7 @@
       "match": { "type": "suffix", "pattern": "\\Qoder\\CachedData" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Qoder 的 JavaScript 编译缓存。",
       "action": "关闭 Qoder 后清理。",
       "risk": "首次启动可能稍慢。"
@@ -6419,7 +6419,7 @@
       "match": { "type": "suffix", "pattern": "\\Qoder\\Code Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Qoder 的代码编译缓存。",
       "action": "关闭 Qoder 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -6433,7 +6433,7 @@
       "match": { "type": "suffix", "pattern": "\\Qoder\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Qoder 的 GPU 渲染缓存。",
       "action": "关闭 Qoder 后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -6447,7 +6447,7 @@
       "match": { "type": "suffix", "pattern": "\\Qoder\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Qoder 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -6503,7 +6503,7 @@
       "match": { "type": "suffix", "pattern": "\\Zed\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Zed 编辑器运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -6559,7 +6559,7 @@
       "match": { "type": "suffix", "pattern": "\\deno\\deps" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Deno 下载的远程模块缓存。",
       "action": "可清理；运行时会重新下载。",
       "risk": "离线环境可能无法恢复依赖。"
@@ -6573,7 +6573,7 @@
       "match": { "type": "suffix", "pattern": "\\deno\\gen" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Deno 的转译结果缓存。",
       "action": "可清理；会重新生成。",
       "risk": "首次运行稍慢。"
@@ -6587,7 +6587,7 @@
       "match": { "type": "suffix", "pattern": "\\deno\\npm" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Deno 的 npm 包缓存。",
       "action": "可清理；会重新下载。",
       "risk": "重新安装会变慢。"
@@ -6601,7 +6601,7 @@
       "match": { "type": "suffix", "pattern": "\\deno\\registries" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Deno 的注册表元数据缓存。",
       "action": "可清理；会重新生成。",
       "risk": "首次运行稍慢。"
@@ -6615,7 +6615,7 @@
       "match": { "type": "suffix", "pattern": "\\deno\\check" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Deno 的类型检查缓存。",
       "action": "可清理；会重新生成。",
       "risk": "首次检查稍慢。"
@@ -6629,7 +6629,7 @@
       "match": { "type": "suffix", "pattern": "\\deno\\code_cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Deno 的 V8 代码缓存。",
       "action": "可清理；会重新生成。",
       "risk": "首次运行稍慢。"
@@ -6685,7 +6685,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Composer\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Composer 下载的包与元数据缓存。",
       "action": "可清理；composer install 会重新下载。",
       "risk": "重新安装会变慢。"
@@ -6713,7 +6713,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\Temp\\Godot" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Godot 编辑器生成的临时/缓存数据。",
       "action": "关闭 Godot 后可清理。",
       "risk": "编辑器会重新生成。"
@@ -6726,7 +6726,7 @@
       "match": { "type": "basename", "pattern": "CacheClip" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "DaVinci Resolve 的渲染缓存/优化媒体（位置由首个媒体存储路径决定）。",
       "action": "在 Resolve 内 Clear Render Cache，或关闭 Resolve 后清理。",
       "risk": "渲染缓存需要重新生成。"
@@ -6752,7 +6752,7 @@
       "match": { "type": "suffix", "pattern": "\\Adobe\\Common\\Media Cache Files" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Premiere/After Effects 等共用的媒体衍生缓存（.cfa/.pek/.ims）。",
       "action": "在 Premiere 的 Media Cache 首选项删除，或关闭 Adobe 应用后清理。",
       "risk": "应用会按需重建缓存。"
@@ -6765,7 +6765,7 @@
       "match": { "type": "suffix", "pattern": "\\Adobe\\Common\\Media Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Adobe 媒体缓存的索引数据库。",
       "action": "关闭 Adobe 应用后清理。",
       "risk": "应用会按需重建。"
@@ -6778,7 +6778,7 @@
       "match": { "type": "suffix", "pattern": "\\Adobe\\Common\\Peak Files" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Adobe 音频波形峰值缓存。",
       "action": "关闭 Adobe 应用后清理。",
       "risk": "应用会按需重建。"
@@ -6817,7 +6817,7 @@
       "match": { "type": "suffix", "pattern": "\\HoYoPlay\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "HoYoPlay 启动器缓存。",
       "action": "退出启动器后清理。",
       "risk": "启动器会重新生成。"
@@ -6830,7 +6830,7 @@
       "match": { "type": "suffix", "pattern": "\\HoYoPlay\\Temp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "HoYoPlay 启动器临时文件。",
       "action": "退出启动器后清理。",
       "risk": "启动器会重新生成。"
@@ -6843,7 +6843,7 @@
       "match": { "type": "suffix", "pattern": "\\GOG.com\\Galaxy\\webcache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "GOG Galaxy 商店/界面网页资源缓存（ProgramData 或 Local）。",
       "action": "退出 Galaxy 后清理。",
       "risk": "客户端会重建缓存。"
@@ -6856,7 +6856,7 @@
       "match": { "type": "suffix", "pattern": "\\GOG.com\\Galaxy\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "GOG Galaxy 日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -6882,7 +6882,7 @@
       "match": { "type": "suffix", "pattern": "\\Electronic Arts\\EA Desktop\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "EA Desktop 客户端缓存。",
       "action": "退出 EA 后清理。",
       "risk": "客户端会重新生成。"
@@ -6895,7 +6895,7 @@
       "match": { "type": "suffix", "pattern": "\\Electronic Arts\\EA Desktop\\Logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "EA Desktop 日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -6908,7 +6908,7 @@
       "match": { "type": "suffix", "pattern": "\\Electronic Arts\\EA Desktop\\IGOCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "EA Desktop 游戏内覆盖（IGO）缓存。",
       "action": "退出 EA 后清理。",
       "risk": "客户端会重新生成。"
@@ -6921,7 +6921,7 @@
       "match": { "type": "suffix", "pattern": "\\Electronic Arts\\EA Desktop\\CEF\\BrowserCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "EA Desktop 内置浏览器缓存。",
       "action": "退出 EA 后清理。",
       "risk": "客户端会重新生成。"
@@ -6934,7 +6934,7 @@
       "match": { "type": "suffix", "pattern": "\\Ubisoft Game Launcher\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Ubisoft Connect 客户端缓存。",
       "action": "退出 Ubisoft Connect 后清理。",
       "risk": "客户端会重新生成。"
@@ -6947,7 +6947,7 @@
       "match": { "type": "suffix", "pattern": "\\Rockstar Games\\Launcher\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Rockstar Games 启动器缓存（Documents 下）。",
       "action": "退出启动器后清理。",
       "risk": "启动器会重新生成。"
@@ -6960,7 +6960,7 @@
       "match": { "type": "suffix", "pattern": "\\Rockstar Games\\Social Club\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Rockstar Social Club 缓存。",
       "action": "退出 Social Club 后清理。",
       "risk": "客户端会重新生成。"
@@ -6999,7 +6999,7 @@
       "match": { "type": "glob", "pattern": "*\\xwechat_files\\*\\cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "微信 4.x 各账号的缓存目录。",
       "action": "退出微信后清理。",
       "risk": "微信会重新生成。"
@@ -7012,7 +7012,7 @@
       "match": { "type": "glob", "pattern": "*\\xwechat_files\\*\\temp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "微信 4.x 各账号的临时文件。",
       "action": "退出微信后清理。",
       "risk": "微信会重新生成。"
@@ -7051,7 +7051,7 @@
       "match": { "type": "glob", "pattern": "*\\WeChat Files\\*\\FileStorage\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "微信 3.x 各账号的文件缓存。",
       "action": "退出微信后清理。",
       "risk": "微信会重新生成。"
@@ -7116,7 +7116,7 @@
       "match": { "type": "suffix", "pattern": "\\DingTalk\\Cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "钉钉网页/媒体缓存。",
       "action": "退出钉钉后清理。",
       "risk": "首次加载可能稍慢。"
@@ -7129,7 +7129,7 @@
       "match": { "type": "suffix", "pattern": "\\DingTalk\\GPUCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "钉钉 GPU 渲染缓存。",
       "action": "退出钉钉后清理。",
       "risk": "首次渲染可能稍慢。"
@@ -7142,7 +7142,7 @@
       "match": { "type": "suffix", "pattern": "\\DingTalk\\Logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "钉钉运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -7207,7 +7207,7 @@
       "match": { "type": "glob", "pattern": "*\\Figma\\DesktopProfile\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Figma 桌面版的 Chromium 缓存（Cache/Code Cache/GPUCache）。",
       "action": "确认离线改动已同步后，退出 Figma 清理。",
       "risk": "首次加载可能稍慢。"
@@ -7220,7 +7220,7 @@
       "match": { "type": "suffix", "pattern": "\\Figma\\DesktopProfile\\Crashpad" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Figma 桌面版崩溃报告缓存。",
       "action": "可清理。",
       "risk": "排查崩溃问题时需要重新收集。"
@@ -7248,7 +7248,7 @@
       "match": { "type": "glob", "pattern": "*\\CherryStudio\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Cherry Studio 的 Chromium 缓存（Cache/Code Cache/GPUCache/Dawn 等）。",
       "action": "退出 Cherry Studio 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -7262,7 +7262,7 @@
       "match": { "type": "suffix", "pattern": "\\CherryStudio\\logs" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Cherry Studio 运行日志。",
       "action": "可清理。",
       "risk": "排查故障时需要重新收集。"
@@ -7288,7 +7288,7 @@
       "match": { "type": "glob", "pattern": "*\\Roaming\\Obsidian\\*Cache*" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Obsidian 的 Chromium 缓存。",
       "action": "退出 Obsidian 后清理。",
       "risk": "首次加载可能稍慢。"
@@ -7382,7 +7382,7 @@
       "match": { "type": "suffix", "pattern": "\\.bun\\install" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Bun 的全局包安装缓存。",
       "action": "可清理；bun install 会重新下载。",
       "risk": "重新安装会变慢。"
@@ -7410,7 +7410,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\pnpm-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "pnpm 的元数据/包缓存（cache-dir）。",
       "action": "可清理；会重新下载。",
       "risk": "重新安装会变慢。"
@@ -7424,7 +7424,7 @@
       "match": { "type": "basename", "pattern": "npm-cache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "npm 缓存目录（用户自定义 cache 位置）。",
       "action": "可清理；npm cache clean --force 也可。",
       "risk": "重新安装会重新下载。"
@@ -7438,7 +7438,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\node-gyp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "node-gyp 下载的 Node 头文件与库缓存。",
       "action": "可清理；编译原生模块时会重新下载。",
       "risk": "首次编译原生模块会变慢。"
@@ -7452,7 +7452,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\ms-playwright-mcp" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "Playwright MCP 下载的浏览器缓存。",
       "action": "可清理；需要时会重新下载。",
       "risk": "首次使用需要重新下载浏览器。"
@@ -7466,7 +7466,7 @@
       "match": { "type": "suffix", "pattern": "\\AppData\\Local\\ChromeExtensionCache" },
       "mode": "leaf",
       "recommendation": "safe",
-      "method": "permanent",
+      "method": "recycle",
       "description": "自动化工具下载的 Chrome 扩展缓存。",
       "action": "可清理；需要时会重新下载。",
       "risk": "首次使用需要重新下载扩展。"

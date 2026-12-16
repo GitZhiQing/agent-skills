@@ -181,36 +181,18 @@ class InspectScanTests(unittest.TestCase):
             big = root / "big"
             big.mkdir(parents=True)
             (big / "old.bin").write_bytes(b"x" * 64)
-            big2 = root / "big2"
-            big2.mkdir(parents=True)
-            (big2 / "old.log").write_bytes(b"x" * 32)
             scan = helpers.scan_fixture(root, Path(td) / "out", min_size=1)
             scan_file = Path(helpers.write_scan(scan, Path(td) / "out")["scan_json"])
             buffer = io.StringIO()
             with contextlib.redirect_stdout(buffer):
-                code = main(
-                    [
-                        "inspect",
-                        "--scan",
-                        str(scan_file),
-                        "--min-size",
-                        "0",
-                        "--top",
-                        "2",
-                        "--json",
-                    ]
-                )
+                code = main([
+                    "inspect", "--scan", str(scan_file), "--path", str(big),
+                    "--max-seconds", "10", "--json",
+                ])
             self.assertEqual(code, 0)
             payload = json.loads(buffer.getvalue().strip())
-            self.assertTrue(payload["ok"])
-            self.assertEqual(payload["targets"], 2)
-            self.assertIn("inspect_file", payload)
-            inspect_file = Path(payload["inspect_file"])
-            self.assertTrue(inspect_file.exists())
-            full = json.loads(inspect_file.read_text(encoding="utf-8"))
-            self.assertEqual(full["schema"], 1)
-            self.assertEqual(len(full["targets"]), 2)
-            self.assertGreaterEqual(len(full["targets"][0]["top_files"]), 1)
+            self.assertEqual(payload["path"], str(big))
+            self.assertGreaterEqual(len(payload["top_files"]), 1)
 
 
 if __name__ == "__main__":

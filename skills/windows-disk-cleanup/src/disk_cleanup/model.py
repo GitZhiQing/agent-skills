@@ -7,7 +7,6 @@ from typing import Any, Dict, List, Optional
 
 RECOMMENDATIONS = ("suggest", "safe", "caution", "keep", "review")
 RULE_MODES = ("leaf", "skip", "container", "normal")
-METHODS = ("recycle", "permanent", "manual")
 TARGETS = ("dir", "file", "any")
 ROLES = ("overview", "cleanup", "data", "large", "file")
 LANGUAGES = (
@@ -148,6 +147,8 @@ class Entry:
     partial: bool = False
     size_known: bool = True
     mtime: Optional[str] = None
+    ctime: Optional[str] = None
+    fingerprint: str = ""
     rule_id: Optional[str] = None
     title: str = ""
     category: str = "其他"
@@ -181,6 +182,8 @@ class Entry:
             "partial": self.partial,
             "size_known": self.size_known,
             "mtime": self.mtime,
+            "ctime": self.ctime,
+            "fingerprint": self.fingerprint,
             "rule_id": self.rule_id,
             "title": self.title,
             "category": self.category,
@@ -254,6 +257,9 @@ class ScanResult:
     omitted_entries: int = 0
     rules_version: str = ""
     errors: List[Dict[str, str]] = field(default_factory=list)
+    roots: List[str] = field(default_factory=list)
+    fingerprint: str = ""
+    checkpoint: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -274,6 +280,9 @@ class ScanResult:
             "omitted_entries": self.omitted_entries,
             "rules_version": self.rules_version,
             "errors": self.errors,
+            "roots": self.roots or [self.root],
+            "fingerprint": self.fingerprint,
+            "checkpoint": self.checkpoint,
         }
 
     @classmethod
@@ -297,96 +306,7 @@ class ScanResult:
             omitted_entries=int(data.get("omitted_entries") or 0),
             rules_version=str(data.get("rules_version") or ""),
             errors=list(data.get("errors") or []),
+            roots=list(data.get("roots") or ([data.get("root")] if data.get("root") else [])),
+            fingerprint=str(data.get("fingerprint") or ""),
+            checkpoint=dict(data.get("checkpoint") or {}),
         )
-
-
-@dataclass
-class DeleteItem:
-    path: str
-    title: str = ""
-    category: str = ""
-    recommendation: str = ""
-    size: Optional[int] = None
-    status: str = "pending"
-    mode: str = "recycle"
-    freed: int = 0
-    error: str = ""
-    covered_by: Optional[str] = None
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "path": self.path,
-            "title": self.title,
-            "category": self.category,
-            "recommendation": self.recommendation,
-            "size": self.size,
-            "status": self.status,
-            "mode": self.mode,
-            "freed": self.freed,
-            "error": self.error,
-            "covered_by": self.covered_by,
-        }
-
-
-@dataclass
-class DeleteResult:
-    schema: int
-    scan_id: str
-    root: str
-    mode: str
-    started_at: str
-    finished_at: str
-    duration_s: float
-    dry_run: bool
-    confirmed: bool
-    volume_before: Dict[str, Any]
-    volume_after: Dict[str, Any]
-    items: List[DeleteItem]
-    notes: List[str] = field(default_factory=list)
-    plan_id: str = ""
-    plan_file: str = ""
-    plan_hash: str = ""
-    opt_ins: List[str] = field(default_factory=list)
-
-    def summary(self) -> Dict[str, Any]:
-        deleted = sum(1 for i in self.items if i.status in ("deleted", "moved_to_recycle_bin"))
-        partial = sum(1 for i in self.items if i.status == "partial")
-        failed = sum(1 for i in self.items if i.status == "failed")
-        skipped = sum(1 for i in self.items if i.status.startswith("skipped"))
-        moved = sum(i.freed for i in self.items)
-        before_free = self.volume_before.get("free")
-        after_free = self.volume_after.get("free")
-        volume_freed = None
-        if isinstance(before_free, int) and isinstance(after_free, int):
-            volume_freed = max(0, after_free - before_free)
-        return {
-            "selected": len(self.items),
-            "deleted": deleted,
-            "partial": partial,
-            "failed": failed,
-            "skipped": skipped,
-            "moved_bytes": moved,
-            "volume_freed": volume_freed,
-        }
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "schema": self.schema,
-            "scan_id": self.scan_id,
-            "root": self.root,
-            "mode": self.mode,
-            "started_at": self.started_at,
-            "finished_at": self.finished_at,
-            "duration_s": self.duration_s,
-            "dry_run": self.dry_run,
-            "confirmed": self.confirmed,
-            "volume_before": self.volume_before,
-            "volume_after": self.volume_after,
-            "summary": self.summary(),
-            "items": [i.to_dict() for i in self.items],
-            "notes": self.notes,
-            "plan_id": self.plan_id,
-            "plan_file": self.plan_file,
-            "plan_hash": self.plan_hash,
-            "opt_ins": self.opt_ins,
-        }

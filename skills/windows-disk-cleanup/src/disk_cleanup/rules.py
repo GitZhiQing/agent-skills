@@ -431,7 +431,7 @@ def validate_rules(data: Dict[str, Any]) -> List[str]:
             errors.append(f"{prefix}: mode 非法")
         if rule.get("recommendation") not in RECOMMENDATIONS:
             errors.append(f"{prefix}: recommendation 非法")
-        if rule.get("method", "recycle") not in ("recycle", "permanent", "manual"):
+        if rule.get("method", "recycle") not in ("recycle", "manual"):
             errors.append(f"{prefix}: method 非法")
         if rule.get("target", "dir") not in TARGETS:
             errors.append(f"{prefix}: target 非法")
