@@ -1,0 +1,13 @@
+{
+  "id": "L-006",
+  "created": "2026-12-09",
+  "scope": "general",
+  "type": "data_pattern",
+  "trigger": "pipeline 报 branch: voiced 但 transcript 只有 1 句且字数极少（约 10 字以内），或 overview 目检是动态图形、纯音乐片而没有说话头",
+  "finding": "音乐里的一句人声采样（广告语、一句歌词）足以让 ASR 返回非空文本，pipeline 因此判为有口播分支，跳过无口播分支的逐屏分段与抓帧；这类片子的文字其实长在道具和界面上，得自己补",
+  "action": "读 overview 目检确认没有说话头后，按无口播分支手工补：模型按帧读图写 transcript.screen.json（可读度三档），再用 screen_srt.py 渲染 SRT；manifest 的 declaration 里记 branch_note。连续动画没有静止期时不要走 screen_segments，改做逐帧切点（见 L-007）",
+  "evidence": "261209-理想下班生活belike 复盘（2026-12-09）：ASR 只得到 Let's go.（18.54 到 20.62 秒），branch 判为 voiced，画面文案稿由模型逐帧补成",
+  "status": "active",
+  "superseded_by": null,
+  "used": 0
+}

@@ -13,3 +13,6 @@
 | L-003 | grab_frames 报 Non full-range YUV / mjpeg 编码错误 | 新版 ffmpeg mjpeg 拒绝有限色域 YUV | graduated |
 | L-004 | python -c 内联 CJK 引号脚本在 Git Bash 报错 | shell 转义破坏中文引号与多字节字符 | active |
 | L-005 | grab_frames --output-dir 后按 X/xxx.jpg 找不到图 | 产物套了一层 evidence/keyframes 或 evidence/crops，交付前需扁平合并 | active |
+| L-006 | branch: voiced 但转写只有一句几个字 / 目检是纯音乐动态图形 | 一句人声采样就让 ASR 非空，流水线跳过无口播的逐屏文案，需手工按帧补 | active |
+| L-007 | 要逐帧精度的分镜格或切点表 / 亮度事件数不清切点 | -ss t 取到的是 pts 不小于 t 的帧，按 (n+0.5)/fps 取会偏后一帧；切点改用灰度代理的变化像素占比 | active |
+| L-008 | 卡点分析：判断切点是否踩在拍子上 | beat_track 会丢拍，改用强起音拟合常速网格；只报正拍、八分反拍、其余 16 分的落位数并做后移半拍的对照组 | active |
