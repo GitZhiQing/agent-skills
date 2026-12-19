@@ -67,7 +67,7 @@ ds-web-access 单测 23 条离线用例另有 1 条真实 API 用例，真实用
 - 维护者个人的台账、分发状态与下一步计划记录在 `SKILLS.local.md`（gitignore `*.local.md`，不入库）。
 - 分发与卸载统一用 `bash scripts/skills-link.sh` / `skills-unlink.sh`；链接变更后跑 doctor 并回填台账。内置目标清单的权威实现是 `scripts/lib.sh` 的 `builtin_agent_targets()`。
 - 运行产物（`.venv/`、`.cache/`、`__pycache__/`、`*.egg-info/`）已 gitignore，lint 检查不得入库；`.zcode/` 同样排除。
-- 不改写 Git 历史、不推送；提交信息遵循规范 §10（`type(scope): 摘要` + 列表式 body）。
+- 全部基于 `main` 分支提交和推送（个人项目，不切分支、不做分支管理）；不改写 Git 历史；提交信息遵循规范 §10（`type(scope): 摘要` + 列表式 body）。
 
 ## 完成定义
 
