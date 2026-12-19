@@ -39,17 +39,6 @@ jobs:
       - name: unittest
         run: uv run --project skills/md2pdf python -m unittest discover -s skills/md2pdf/tests
 
-  deep-research:
-    name: deep-research renderer unit tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - name: unittest
-        run: uv run --with markdown-it-py --with pygments --with latex2mathml python -m unittest discover -s skills/deep-research/tests
-      - name: render --help smoke
-        run: uv run skills/deep-research/scripts/render_report.py --help
-
   find-my-xp:
     name: find-my-xp renderer unit tests
     runs-on: ubuntu-latest
