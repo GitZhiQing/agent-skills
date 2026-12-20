@@ -1,18 +1,18 @@
 # find-my-xp
 
-成人向深度访谈 skill：带用户看清自己真正被什么打动（XP / 心仪类型 / 性癖）、以及为什么。产出多份并存原型档案 + 一份元地图报告，适度标签化且有血肉细节与深层解读。不是固定题库测试、不是玄学许愿、不是"你配不配"的市场评估。
+成人向深度访谈 skill：用标本、对比、反例和微刺激校准，带用户看清自己真正被什么打动（XP / 心仪类型 / 性癖）以及为什么。交付一份可证伪的"打动语法"与并存模式地图。不是固定题库测试、不是玄学许愿、不是"你配不配"的市场评估。
 
 ## 何时触发
 
 - 想探索自己的性癖、心仪类型、理想型或恋爱/性偏好："测测我的XP""我到底喜欢什么类型""帮我理清择偶偏好""find my xp""ideal type"。
-- 困惑于反复被同一类人吸引、或审美与身体/依恋错位，想搞懂自己。
+- 困惑于反复被同一类人吸引、或审美与依恋/身体错位，想搞懂自己。
 - 不触发：分析两个人是否合适/配对兼容性；心理治疗或危机干预；固定题库娱乐测试；创作角色卡；市场可行性评估。
 
 ## 工作方式
 
-老练松弛的同行者人格，约 20-30 问 / 30-45 分钟，可中断续访。标本先行 → 三元对比提双极标签 → 阶梯下钻情感需求 → 强制取舍 → 反差探针（瓦解条件/雷区）→ 性脚本与情感基调 → 可选深挖 → 聚类成 2-4 个并存原型 + 回映验证。交付元地图 + N 原型档案（各含表面/互动/内核三层、层间错位、激活情境、XP 链、角色卡）。
+老练松弛的同行者人格，约 20-30 问 / 30-45 分钟，可中断续访。gate+建档 → 采具体标本（角色/人/瞬间）→ 假设驱动循环（对比、破例与反例、取舍、微刺激校准、按需下钻）→ 聚成 2-3 套并存模式 + 3-5 条打动条件句 → 引原话回映修正 → 交付 `XP-地图.md` 与 `interview-log.md`。
 
-具体描写（外貌/语言/行为/角色卡语气示例）**从人类创作文本提取并署名**，模型只选择匹配不发明，避免 AI 味。来源分级：官方档案/语音 > 百科wiki（萌百/百科/HoYoWiki/米游社）> 论坛深析（NGA/贴吧/豆瓣/知乎/PTT/bilibili），避免百家号等低质自媒体；网文优先可确认原文（百科引原著/赏析直引）。内置**四介质角色档案库**（网文/日漫/虚拟歌手/RPG，约 100 条目：原始描写短引用+社区评价+反差/XP 标签+来源指针）与**深度角色赏析来源**，作认知辅助与借喻来源；未检索到原文者标"待补"不仿写。见 references/corpus-sourcing.md 与 corpus-*.md。
+理解不靠背角色百科：技能内置一份**机制词典**（`references/xp-mechanisms.md`），把"高冷/病娇/只对我例外/被需要"这类词拆成可验证的变量；访谈中用**微刺激**（现场编 2-4 个具体小场景让用户选最戳/无感/下头）校准模型的理解，用户的反应就是标准答案。报告只写用户原话与具体瞬间支撑的判断，不编造描写，不产出角色卡。
 
 成人 gate 前置（确认成年+自愿+知情）；未成年/非自愿/违法硬拒绝，合法成人癖好正常探索；非评判非诊断；危机信号切安全协议；日志与报告本地落盘、提醒避开 git/云同步。完整协议见 SKILL.md，安全细则见 references/safety.md。
 
@@ -30,14 +30,13 @@
 
 - [SKILL.md](SKILL.md) — 协议正文（权威来源）
 - [references/safety.md](references/safety.md) — 成人 gate、硬拒绝、危机协议、隐私
-- [references/interview-guide.md](references/interview-guide.md) — 分阶段题库与探针
-- [references/methodology.md](references/methodology.md) — 方法论依据与四成分
-- [references/xp-dimensions.md](references/xp-dimensions.md) — 备用探针词表
-- [references/corpus-sourcing.md](references/corpus-sourcing.md) — 描写语料来源、提取协议、反 AI 味、公版兜底、档案库指路
-- [references/corpus-novel.md](references/corpus-novel.md) / [corpus-anime.md](references/corpus-anime.md) / [corpus-virtual.md](references/corpus-virtual.md) / [corpus-game.md](references/corpus-game.md) — 四介质角色档案库
-- [references/report-template.md](references/report-template.md) — 元地图 / 原型档案 / 角色卡模板
+- [references/interview-guide.md](references/interview-guide.md) — 假设驱动访谈、微刺激与日志
+- [references/xp-mechanisms.md](references/xp-mechanisms.md) — XP 机制词典
+- [references/writing-guide.md](references/writing-guide.md) — 报告写法与范例
+- [references/report-template.md](references/report-template.md) — XP-地图 模板
+- [docs/SPEC.md](docs/SPEC.md) — 设计与决策依据
 - [docs/TESTS.md](docs/TESTS.md) — 行为断言与触发校准
-- [docs/SPEC.md](docs/SPEC.md) — 设计决策与依据
+- [docs/EVALS.md](docs/EVALS.md) — 质量评测脚本与标准
 - [LICENSE](LICENSE) — MIT
 
 许可：MIT。

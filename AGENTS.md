@@ -44,6 +44,7 @@ ds-web-access 单测 23 条离线用例另有 1 条真实 API 用例，真实用
 | ddgs-web-access | Python CLI（uv，冻结维护 / 免费无密钥） | `skills/ddgs-web-access/SKILL.md` | 两个 `--help` + `docs/TESTS.md`（不回归联网行为） |
 | ds-web-access | Python CLI（uv + 标准库 HTTP，付费 API） | `skills/ds-web-access/SKILL.md` | unittest + 两个 `--help` + `docs/TESTS.md` |
 | deep-research | 纯提示词 | `skills/deep-research/SKILL.md` | `docs/TESTS.md`（人工会话） |
+| find-my-xp | 纯提示词 | `skills/find-my-xp/SKILL.md` | `docs/TESTS.md`（人工会话）+ `docs/EVALS.md`（persona 盲评） |
 | theme-commit | 纯提示词 | `skills/theme-commit/SKILL.md` | `docs/TESTS.md`（人工会话） |
 | zero-coding | 纯提示词 | `skills/zero-coding/SKILL.md` | `docs/TESTS.md`（人工会话） |
 | session-handoff | 纯提示词 | `skills/session-handoff/SKILL.md` | `docs/TESTS.md`（人工会话） |
