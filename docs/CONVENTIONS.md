@@ -266,4 +266,4 @@ description 是唯一的触发机制，改措辞后至少做一轮轻量校准�
   ```
 
 - 2026-10-19 已按本规范重写 `main` 历史（51 条提交重写为 47 条，合并 4 条相邻噪声）；旧 SHA 不再有效，外部 clone 需重新同步。
-- 具体执行流程（预检、计划预览、快速检查、提交后核对）见 [theme-commit](../skills/theme-commit/SKILL.md)。
+- 具体执行流程（预检、分组、快速检查、提交后核对）见 [theme-commit](../skills/theme-commit/SKILL.md)。

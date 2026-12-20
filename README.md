@@ -9,7 +9,7 @@
 | [ddgs-web-access](skills/ddgs-web-access/) | 免费无密钥元搜索与网页抓取（冻结维护，不影响既有命令） |
 | [ds-web-access](skills/ds-web-access/) | 基于 DeepSeek Search / Fetch API 的联网搜索与网页 Markdown 抓取，带付费成本防护与本地缓存 |
 | [deep-research](skills/deep-research/) | 先校准再调研：有界现状扫描 + 一轮主题校准确认视角/侧重后自主执行；交付精简可读的 REPORT.md 与 EVIDENCE.md 证据登记，投入按复杂度自判、可选并行子代理，支持源码调研 |
-| [theme-commit](skills/theme-commit/) | 先计划预览并用提问工具确认，再按主题分组提交 |
+| [theme-commit](skills/theme-commit/) | 按逻辑主题分批提交混杂改动，必要时才询问 |
 | [zero-coding](skills/zero-coding/) | 从零启动个人项目的轻量工作流 |
 | [session-handoff](skills/session-handoff/) | 生成跨会话交接提示词 |
 | [video-insight](skills/video-insight/) | 拉片级视频分析：按目标组合带证据配图的报告或对话内速览 |
