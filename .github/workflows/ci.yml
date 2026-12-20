@@ -30,15 +30,6 @@ jobs:
       - name: unittest
         run: python -m unittest discover -s skills/ds-web-access/tests
 
-  md2pdf:
-    name: md2pdf unit tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - name: unittest
-        run: uv run --project skills/md2pdf python -m unittest discover -s skills/md2pdf/tests
-
   find-my-xp:
     name: find-my-xp renderer unit tests
     runs-on: ubuntu-latest

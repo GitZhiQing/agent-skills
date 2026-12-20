@@ -21,7 +21,7 @@
 | `SKILL.md` | **必需** | 入口与元数据，标准见 §3；目标 ≤500 行 / ≤16KB（§2.1） |
 | `README.md` | **必需** | 面向人的导览：定位与触发场景、工作方式概要、**安装（一个可复制给 Agent 的语句）**、入门用法与边界、文档链接。其他分发方式不复制进 skill README，只说明“见仓库根 README”；完整参数、协议细节与排障留在 `SKILL.md` / `references/`，README 不复述。lint 强制存在且含可执行安装命令（L-readme-file）；不写版本号 |
 | `docs/TESTS.md` | **条件必需** | 行为含可断言协议（何时触发 / 何时不触发 / 步骤约束）的 skill 必须有；新骨架默认生成；编号约定见 §7。文件头统一含 `文档版本`、`日期`、`适用版本`（= frontmatter version） |
-| `docs/SPEC.md` | 条件必需 | 决策多、有开放问题或多方案权衡的 skill 应有。文件头统一含 `文档版本`、`日期`、`实现版本`（= frontmatter version）。md2pdf 使用 `docs/SPEC.md` + `docs/DECISIONS.md` 变体（范围契约 + 决策记录），等价有效 |
+| `docs/SPEC.md` | 条件必需 | 决策多、有开放问题或多方案权衡的 skill 应有。文件头统一含 `文档版本`、`日期`、`实现版本`（= frontmatter version） |
 | `references/` | 条件必需 | 条件分支、输出模板、长清单、领域手册；只在 `SKILL.md` 指向时按需加载，距入口一层（§2.1） |
 | `LICENSE` | **必需** | 与仓库根 MIT 许可一致，保证单 skill 目录拷走后许可自包含 |
 | `.claude-plugin/plugin.json` | **必需** | Claude Code plugin 元数据；`name` == 目录名，`version` 与 frontmatter 一致；lint 强制 |
@@ -59,7 +59,7 @@
 
 | 形态 | 适用 | 结构 | 示例 |
 | --- | --- | --- | --- |
-| uv 包型 | 需要第三方依赖（网络、渲染、解析） | `pyproject.toml` + `src/<pkg>/`（或单文件）+ `bin/` 启动器；依赖由 uv 首次调用自动安装 | ddgs-web-access（单文件 CLI + pyproject）、md2pdf（src 布局） |
+| uv 包型 | 需要第三方依赖（网络、渲染、解析） | `pyproject.toml` + `src/<pkg>/`（或单文件）+ `bin/` 启动器；依赖由 uv 首次调用自动安装 | ddgs-web-access、ds-web-access（单文件 CLI + pyproject） |
 | 纯标准库脚本型 | 只依赖系统工具（ffmpeg 等），零 pip 依赖 | `scripts/` + `tests/`；环境依赖写进 frontmatter `compatibility` 与 README | video-insight |
 | PEP 723 单文件型 | 纯提示词 skill 的可选后处理（渲染等），核心路径无运行时 | `scripts/<name>.py` 内联 `# /// script` 依赖 + `uv run` 调用 + `tests/`；无 pyproject/bin；uv 缺失/失败必须降级跳过，不阻塞核心交付 | find-my-xp（渲染器） |
 
@@ -75,7 +75,7 @@
 | `compatibility` | 按需 | **标量字符串**，≤500 字符；只写外部系统、网络、账号、key 等环境要求，不复制安装说明 |
 | `metadata` | 建议 | `string → string` 映射；本仓库固定使用 `version` 与 `category` |
 | `metadata.version` | **必需** | semver（`X.Y.Z`），全部 skill 一律标注（纯提示词同样有迭代），规则见 §4。lint 强制；它是仓库维护版本，客户端不一定消费 |
-| `metadata.category` | **建议** | 领域标签，开放值集（现有：web / git / research / workflow / media / document / system / psychology），新值先更新本规范此处再使用；新 skill 应填写，缺失 lint warn |
+| `metadata.category` | **建议** | 领域标签，开放值集（现有：web / git / research / workflow / media / system / psychology），新值先更新本规范此处再使用；新 skill 应填写，缺失 lint warn |
 | `allowed-tools` | 按需 | 空格分隔的工具授权串（官方实验字段），标量字符串，不用 YAML 列表；它只是预批准提示，不是沙箱，客户端不支持时应按正常权限流程请求 |
 | `disable-model-invocation` | 条件允许 | 布尔标量，仅允许 `true`；Claude Code / VS Code Copilot 的客户端扩展（非官方字段），只用于必须由用户显式启动的高影响 skill。其他客户端可能忽略，因此 description 必须同时写显式调用门；值不是 `true` 时 lint error |
 | 顶层字段集合 | **封闭** | 默认仅允许官方 6 字段：`name`、`description`、`license`、`compatibility`、`metadata`、`allowed-tools`；唯一例外是条件允许的 `disable-model-invocation: true`（见上一行）。其他客户端专有字段不得进入共享 skill，未知顶层字段 lint error |
@@ -209,7 +209,7 @@ description 是唯一的触发机制，改措辞后至少做一轮轻量校准�
 
 - 每次改动至少跑 `--help` 冒烟（CLI）或 `python -m unittest discover`（有 `tests/` 的 skill）。
 - video-insight 的 246 条单测是基线；真实 API 用例在无 Key 时自动跳过，不得把跳过当通过。
-- 质量门类检查（如 md2pdf canary S-3）按对应测试集执行，失败即阻塞交付。
+- 质量门类检查按对应测试集执行，失败即阻塞交付。
 
 ## 8. 维护脚本
 

@@ -112,12 +112,12 @@
 
 ### L-12 plugin.json 缺失与版本漂移检出
 
-场景：临时移走 `skills/md2pdf/.claude-plugin/plugin.json`；还原后把其 `version` 改为 `9.9.9`。
+场景：临时移走 `skills/video-insight/.claude-plugin/plugin.json`；还原后把其 `version` 改为 `9.9.9`。
 
 ▶ `bash scripts/skills-lint.sh`
 
-- = ERROR：md2pdf: 缺少 .claude-plugin/plugin.json
-- = ERROR：md2pdf: plugin.json 版本 9.9.9 与 frontmatter 不一致
+- = ERROR：video-insight: 缺少 .claude-plugin/plugin.json
+- = ERROR：video-insight: plugin.json 版本 9.9.9 与 frontmatter 不一致
 - = 还原后恢复
 
 ### L-13 marketplace 覆盖与版本检出
@@ -197,7 +197,7 @@
 
 ### L-21 docs 版本漂移 warn
 
-场景：临时把 `skills/md2pdf/docs/TESTS.md` 的“适用版本”改为 `9.9.9`。
+场景：临时把 `skills/video-insight/docs/TESTS.md` 的“适用版本”改为 `9.9.9`。
 
 ▶ `bash scripts/skills-lint.sh`
 
