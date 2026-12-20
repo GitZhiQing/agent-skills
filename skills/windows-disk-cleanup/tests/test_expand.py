@@ -94,7 +94,8 @@ class ExpandPathTests(unittest.TestCase):
         child = next(c for c in data["children"] if c["name"] == "link")
         self.assertTrue(child["reparse"])
         self.assertEqual(child["size"], 0)
-        self.assertEqual(data["size"], 0)
+        # target 在 root 内会被正常统计；link 不跟随、只贡献 0 字节
+        self.assertEqual(data["size"], 99)
         direct = expand_path(self.scan, link)
         self.assertTrue(direct["truncated"])
         self.assertEqual(direct["children"], [])
