@@ -8,9 +8,8 @@ description: >-
   当用户只是分析两个人是否合适/配对兼容性、需要心理治疗或危机干预、
   或只想做娱乐向固定题库测试时，不要使用本 skill。
 license: MIT
-compatibility: 可选 HTML 渲染需 uv >= 0.5（自动装 markdown-it-py）；缺失自动降级为纯 Markdown
 metadata:
-  version: 0.5.0
+  version: 0.6.0
   category: psychology
 ---
 
@@ -34,7 +33,7 @@ metadata:
 - **硬拒绝（不可配置）**：涉及未成年人的性内容、非自愿/性暴力美化、违法方向 → 拒绝该方向并说明，不评判用户整个人。**合法成人癖好（含 consensual 权力动态/BDSM）正常探索，不在拒绝范围**。
 - **非评判非诊断**：癖好无高低对错；不做市场可行性评估，不硬预测对方 MBTI/原生家庭/学历；不病理化、不创伤决定论。
 - **危机协议**：出现自伤/自杀或正在发生的虐待信号 → 暂停访谈，切安全协议、建议专业帮助（读 `references/safety.md`），不继续深挖。
-- **隐私**：日志与报告全部本地落盘；默认不进 git、不放云同步目录（检测到则提醒）；HTML 本地渲染不上传。
+- **隐私**：日志与报告全部本地落盘、不上传；默认不进 git、不放云同步目录（检测到则提醒）。
 - **跳过权与中止**：任何探针可跳过；用户说停就停，不纠缠。
 - **一次一问**：单线程推进，每轮聚焦一个核心问题（可带 1-2 个轻追问）；约 2:1 反映-提问比，避免审讯感。
 - **模糊熔断（有上限）**：回答笼统（"看感觉""都行""性格好"）→ 追问到具体画面；**同一探针追问≤2 次**仍模糊→接受该回答、标『低置信/模糊』记日志、继续下一 move，不死循环。
@@ -64,22 +63,20 @@ metadata:
 
 **聚类+回映**：聚成 2-4 个自洽原型，画关系（主次/共存/冲突/情境切换）；引用户原话读回，问"这几套面孔底下是不是同一个人？"，允许推翻修正。**此阶段才读档案库**取描写/借喻。
 
-**交付**：写元地图 + N 份原型档案（见下），可选渲染 HTML。
+**交付**：写元地图 + N 份原型档案（Markdown，见下）。
 
 **续访（resume-first）**：`interview-log.md` 头部维护 pointer 块（当前 move/已 settled/开放矛盾/next 探针/输出目录/attraction profile），正文增量追加（原话+move+开放矛盾）。重入先读 pointer 再读尾部，从上次处继续，不重问已 settled。输出目录即 session。
 
 ## 报告与交付
 
-**多份结果**：1 份元地图 + N 份原型档案（2-4 个），各自可独立渲染 HTML。模板见 `references/report-template.md`。**核心节必写、可选节有材料才写；宁可少写不填充，空节删除不留占位。**
+**多份结果**：1 份元地图 + N 份原型档案（2-4 个），均为 Markdown。模板见 `references/report-template.md`。**核心节必写、可选节有材料才写；宁可少写不填充，空节删除不留占位。**
 
 - **原型档案**（`XP-原型-<代号>.md`）核心：一句话张力句 → 表面/互动/内核三层（锚定原话；互动层含瓦解条件）→ 雷区 → 角色卡速写。可选：层间错位 / 激活情境 / 取舍分级 / XP 链 / 证伪与修正。原型标注吸引类型（性/浪漫/审美/感官）。
 - **元地图**（`XP-元地图.md`）核心：原型清单与主次 → 彼此关系（共存/冲突/互补）→ 最深处是否共享一条线（可能有、可能没有，标置信度、可证伪）→ 保留的矛盾与张力。可选：情境切换图 / 防美化检查 / 修正记录。
 - **角色卡速写**：每份原型末尾一张可复用卡（代号/底色/互动脚本/瓦解条件/语气示例 sourced/雷区），可喂 AI 伴侣或创作；不做 SillyTavern PNG 导出。
 - 可选趣味收尾：一句"本命冠军"或温柔/毒舌判决（非强制）。
 
-**落盘**：输出目录经用户确认（阶段 0）；默认建议当前目录下 `find-my-xp-output/`。目录内 = `interview-log.md` + `XP-元地图.md` + `XP-原型-<代号>.md`×N（+ 可选 `.html`）。检测到 git 仓库或云同步路径 → 提醒隐私风险，建议改放私密目录。
-
-**HTML（可选）**：Markdown 默认交付；用户要 HTML 时一条命令渲染私密档案风单文件离线 HTML，失败跳过不阻塞。调用、质量门与降级见 `references/html-render.md`。
+**落盘**：输出目录经用户确认（阶段 0）；默认建议当前目录下 `find-my-xp-output/`。目录内 = `interview-log.md` + `XP-元地图.md` + `XP-原型-<代号>.md`×N。检测到 git 仓库或云同步路径 → 提醒隐私风险，建议改放私密目录。
 
 ## 按需读取
 
@@ -92,7 +89,6 @@ metadata:
 | 写具体描写 / 角色卡语气示例前（语料提取） | `references/corpus-sourcing.md` |
 | 仅合成期：匹配用户建构 / 查已沉淀角色语料（按介质选卷；用户主动指定角色的语料亦合成期取） | `references/corpus-novel.md` / `corpus-anime.md` / `corpus-virtual.md` / `corpus-game.md` |
 | 写元地图、原型档案、角色卡 | `references/report-template.md` |
-| 交付后渲染 HTML | `references/html-render.md` |
 
 ## 边界
 
@@ -110,5 +106,4 @@ metadata:
 - `references/corpus-sourcing.md` — 描写语料来源、提取协议、反 AI 味、公版兜底、档案库指路
 - `references/corpus-novel.md` / `corpus-anime.md` / `corpus-virtual.md` / `corpus-game.md` — 四介质角色档案库（短引用+署名+指针+分析）
 - `references/report-template.md` — 元地图 / 原型档案 / 角色卡模板
-- `references/html-render.md` — HTML 渲染调用、质量门与降级
 - `docs/SPEC.md` — 设计与决策依据；`docs/TESTS.md` — 行为协议断言

@@ -14,7 +14,7 @@
 | [session-handoff](skills/session-handoff/) | 生成跨会话交接提示词 |
 | [video-insight](skills/video-insight/) | 拉片级视频分析：按目标组合带证据配图的报告或对话内速览 |
 | [windows-disk-cleanup](skills/windows-disk-cleanup/) | Windows 磁盘/文件夹只读扫描、Agent 带证据方案与一次批准、安全删除与审计（仅用户显式调用） |
-| [find-my-xp](skills/find-my-xp/) | 成人向深度访谈探索 XP/心仪类型：标本对比+阶梯追问+强制取舍，交付多份并存原型档案+元地图，可选私密档案风 HTML |
+| [find-my-xp](skills/find-my-xp/) | 成人向深度访谈探索 XP/心仪类型：标本对比+阶梯追问+强制取舍，交付多份并存原型档案+元地图 |
 
 各 skill 的用法、外部环境要求与可选协作见其目录内的 `README.md` / `SKILL.md`；版本号以 `SKILL.md` frontmatter 为准。每个 skill 均可独立安装和使用。
 

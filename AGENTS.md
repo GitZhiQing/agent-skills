@@ -10,7 +10,7 @@
 
 ## 怎么跑起来 / 验证
 
-纯提示词 skill（theme-commit、zero-coding、session-handoff、deep-research）无运行时，直接读 `SKILL.md` 并按 `docs/TESTS.md` 人工回归。
+纯提示词 skill（theme-commit、zero-coding、session-handoff、deep-research、find-my-xp）无运行时，直接读 `SKILL.md` 并按 `docs/TESTS.md` 人工回归。
 
 ```bash
 # 仓库级校验（纯 bash，零依赖；退出码 0/1/2）
@@ -35,7 +35,7 @@ python -m unittest discover -s skills/windows-disk-cleanup/tests
 bash skills/windows-disk-cleanup/bin/windows-disk-cleanup doctor --root . --json
 ```
 
-ds-web-access 单测 23 条离线用例另有 1 条真实 API 用例，真实用例需 `DEEPSEEK_API_KEY`；Search/Fetch 为付费 API。deep-research 为纯提示词，行为协议按 `docs/TESTS.md` 人工会话回归。video-insight 单测 246 条，真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置自动跳过。windows-disk-cleanup 单测 106 条，真实扫描/回收站用例需在 Windows 人工执行。
+ds-web-access 单测 23 条离线用例另有 1 条真实 API 用例，真实用例需 `DEEPSEEK_API_KEY`；Search/Fetch 为付费 API。deep-research、find-my-xp 为纯提示词，行为协议按 `docs/TESTS.md` 人工会话回归。video-insight 单测 246 条，真实托管 API 用例需 `VOLC_BIGMODEL_API_KEY` / `PADDLEOCR_ACCESS_TOKEN`，未设置自动跳过。windows-disk-cleanup 单测 106 条，真实扫描/回收站用例需在 Windows 人工执行。
 
 ## skill 矩阵
 

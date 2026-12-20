@@ -10,13 +10,11 @@
 
 ## 工作方式
 
-老练松弛的同行者人格，约 20-30 问 / 30-45 分钟，可中断续访。标本先行 → 三元对比提双极标签 → 阶梯下钻情感需求 → 强制取舍 → 反差探针（瓦解条件/雷区）→ 性脚本与情感基调 → 可选深挖 → 聚类成 2-4 个并存原型 + 回映验证。交付元地图 + N 原型档案（各含表面/互动/内核三层、层间错位、激活情境、XP 链、角色卡），可选私密档案风单文件离线 HTML。
+老练松弛的同行者人格，约 20-30 问 / 30-45 分钟，可中断续访。标本先行 → 三元对比提双极标签 → 阶梯下钻情感需求 → 强制取舍 → 反差探针（瓦解条件/雷区）→ 性脚本与情感基调 → 可选深挖 → 聚类成 2-4 个并存原型 + 回映验证。交付元地图 + N 原型档案（各含表面/互动/内核三层、层间错位、激活情境、XP 链、角色卡）。
 
 具体描写（外貌/语言/行为/角色卡语气示例）**从人类创作文本提取并署名**，模型只选择匹配不发明，避免 AI 味。来源分级：官方档案/语音 > 百科wiki（萌百/百科/HoYoWiki/米游社）> 论坛深析（NGA/贴吧/豆瓣/知乎/PTT/bilibili），避免百家号等低质自媒体；网文优先可确认原文（百科引原著/赏析直引）。内置**四介质角色档案库**（网文/日漫/虚拟歌手/RPG，约 100 条目：原始描写短引用+社区评价+反差/XP 标签+来源指针）与**深度角色赏析来源**，作认知辅助与借喻来源；未检索到原文者标"待补"不仿写。见 references/corpus-sourcing.md 与 corpus-*.md。
 
 成人 gate 前置（确认成年+自愿+知情）；未成年/非自愿/违法硬拒绝，合法成人癖好正常探索；非评判非诊断；危机信号切安全协议；日志与报告本地落盘、提醒避开 git/云同步。完整协议见 SKILL.md，安全细则见 references/safety.md。
-
-可选 HTML 渲染需 uv >= 0.5（自动装 markdown-it-py）；缺失自动降级为纯 Markdown，不阻塞交付。
 
 ## 安装
 
@@ -38,7 +36,6 @@
 - [references/corpus-sourcing.md](references/corpus-sourcing.md) — 描写语料来源、提取协议、反 AI 味、公版兜底、档案库指路
 - [references/corpus-novel.md](references/corpus-novel.md) / [corpus-anime.md](references/corpus-anime.md) / [corpus-virtual.md](references/corpus-virtual.md) / [corpus-game.md](references/corpus-game.md) — 四介质角色档案库
 - [references/report-template.md](references/report-template.md) — 元地图 / 原型档案 / 角色卡模板
-- [references/html-render.md](references/html-render.md) — HTML 渲染调用、质量门与降级
 - [docs/TESTS.md](docs/TESTS.md) — 行为断言与触发校准
 - [docs/SPEC.md](docs/SPEC.md) — 设计决策与依据
 - [LICENSE](LICENSE) — MIT
